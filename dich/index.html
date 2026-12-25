@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c62828">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dịch Du Lịch">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Dịch Du Lịch</title>
+<meta name="description" content="A travel translator web app for Vietnamese and English speakers visiting China. Translate by typing or speaking, browse an offline phrasebook of everyday situations with Chinese, pinyin and pictures, read menus and signs from a photo, and review saved words as flashcards. Red and coral design like a phone app, with trip profiles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7f2,#17110f);--card:light-dark(#fff,#241b18);--ink:light-dark(#1f1a17,#f6ede8);--muted:light-dark(#7a6f69,#b3a59d);--line:light-dark(#efe3dc,#3a2d28);--soft:light-dark(#fbefe8,#2e2320);--red:#d32f2f;--red2:#b71c1c;--coral:#ff7043;--blue:#1e66d0;--gold:#ffb300;--py:light-dark(#9a5b2e,#e7a777);--hdr:linear-gradient(120deg,#b71c1c,#d32f2f 55%,#ff7043)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,"Noto Sans SC","PingFang SC",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+svg{width:1em;height:1em;fill:currentColor;flex:none}
+#app{display:flex;flex-direction:column;height:100%;max-width:760px;margin:0 auto;background:var(--bg)}
+header{background:var(--hdr);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:22px;font-weight:800;line-height:1.1}
+.chip{display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:3px 10px;border-radius:99px;background:#ffffff33;color:#fff;font-size:13px;font-weight:500}
+.ib{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--soft);flex:none}
+header .ib{background:#ffffff2e;color:#fff;margin-left:auto}
+main{flex:1;overflow:auto;padding:12px 12px 20px}
+nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:12px;color:var(--muted)}
+nav button svg{font-size:24px;padding:3px 18px;border-radius:99px;width:60px;height:30px}
+nav button[aria-current=true]{color:var(--red);font-weight:700}
+nav button[aria-current=true] svg{background:#d32f2f1f}
+.card{background:var(--card);border-radius:20px;box-shadow:0 1px 3px #0000001a,0 4px 14px #0000000a}
+.row{display:flex;align-items:center;gap:10px}
+.muted{color:var(--muted)}.py{color:var(--py);font-size:13px}
+.zh{font-size:23px;font-weight:700;line-height:1.3}
+h2{font-size:15px;margin:16px 4px 8px;display:flex;gap:6px;align-items:center}
+h2 svg{color:var(--red)}
+.field{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:26px;padding:4px 6px 4px 14px;box-shadow:0 1px 3px #0000001a}
+.field input,.field textarea{flex:1;border:0;background:none;padding:10px 0;outline:none;resize:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:18px;font-weight:600;background:var(--red);color:#fff}
+.btn.alt{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0000001a}
+.btn.ghost{background:transparent;border:1.5px solid #fff;color:#fff}
+.btn:disabled{opacity:.45}
+.pill{padding:8px 14px;border-radius:99px;background:var(--card);font-size:14px;white-space:nowrap;box-shadow:0 1px 2px #00000014}
+.pill[aria-pressed=true]{background:var(--red);color:#fff;font-weight:600}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
+/* translate */
+#tr{display:flex;flex-direction:column;height:100%}
+.langs{display:flex;align-items:center;padding:6px}
+.langs select{flex:1;appearance:none;border:0;background:none;font:inherit;font-weight:600;text-align:center;padding:10px;color:var(--ink);font-size:15px}
+.swap{background:var(--red);color:#fff}
+#chat{flex:1;overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:10px}
+.b{max-width:88%;padding:14px;border-radius:6px 22px 22px 22px;background:var(--card);box-shadow:0 1px 3px #0000001a}
+.b.me{align-self:flex-end;border-radius:22px 6px 22px 22px;background:var(--red);color:#fff}
+.b .src{font-size:14px;opacity:.8}
+.b .dst{font-size:23px;font-weight:600;line-height:1.3;margin-top:6px}
+.b.me .py{color:#ffe0b2}
+.acts{display:flex;gap:8px;margin-top:10px;align-items:center}
+.acts .ib{width:36px;height:36px;font-size:18px}
+.b.me .ib{background:#ffffff33;color:#fff}
+.slow{font-size:11px!important;font-weight:700}
+.empty{margin:auto;text-align:center;padding:20px;color:var(--muted)}
+.empty .big{width:96px;height:96px;border-radius:50%;background:#d32f2f1a;color:var(--red);display:grid;place-items:center;font-size:48px;margin:0 auto 14px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:10px}
+.dock{background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -4px 18px #0000001a;padding:12px 12px 10px;margin:0 -12px -20px}
+#live{text-align:center;font-size:18px;min-height:0;padding:0 8px 6px}
+.mics{display:flex;justify-content:space-evenly;margin-top:12px}
+.mic{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:14px}
+.mic span:last-child{font-weight:400;font-size:12px;color:var(--muted)}
+.mic .o{width:80px;height:80px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:38px;box-shadow:0 6px 16px #0000002e;position:relative}
+.mic.on .o::before{content:"";position:absolute;inset:-12px;border-radius:50%;background:inherit;opacity:.22;animation:p 1s ease-in-out infinite alternate}
+@keyframes p{from{transform:scale(.9)}to{transform:scale(1.15)}}
+.err{background:#ffebee;color:#b71c1c;border-radius:14px;padding:10px 12px;font-size:13px;margin:4px 0}
+/* travel */
+.hotel{display:flex;align-items:center;gap:14px;background:var(--hdr);color:#fff;border-radius:24px;padding:16px;width:100%;text-align:left;box-shadow:0 4px 14px #d32f2f40}
+.hotel .ic{width:52px;height:52px;border-radius:16px;background:#ffffff33;display:grid;place-items:center;font-size:30px;flex:none}
+.hotel .go{background:#fff;color:var(--red);border-radius:99px;padding:6px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.cat{position:relative;overflow:hidden;height:140px;border-radius:24px;padding:14px;text-align:left;display:flex;flex-direction:column;color:#1f1a17;box-shadow:0 1px 3px #0000001a}
+.cat .e{width:46px;height:46px;border-radius:50%;background:#ffffffc0;display:grid;place-items:center;font-size:24px}
+.cat .w{position:absolute;right:-12px;bottom:-18px;font-size:84px;opacity:.28}
+.cat b{margin-top:auto;font-size:16px;line-height:1.2}
+.cat small{opacity:.65}
+.phr{display:flex;align-items:center;gap:12px;padding:12px;width:100%;text-align:left;margin-bottom:10px}
+.badge{width:60px;height:60px;border-radius:19px;display:grid;place-items:center;font-size:30px;flex:none}
+.phr .t{flex:1}
+.side{display:flex;flex-direction:column;gap:6px}
+.side .ib{width:38px;height:38px;font-size:19px}
+.tip{display:flex;gap:10px;background:light-dark(#fff4d6,#3a2f17);border-radius:18px;padding:14px;font-size:14px}
+.tip svg{color:var(--gold);font-size:22px}
+.sub{display:flex;align-items:center;gap:12px;padding:12px;margin:-12px -12px 12px;color:#1f1a17}
+.sub b{font-size:22px;display:block;line-height:1.2}
+.sub .ib{background:#ffffff99}
+/* photo */
+.shoot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.shoot label{height:96px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:700;cursor:pointer}
+.shoot label svg{font-size:34px}
+.shoot input{position:absolute;opacity:0;width:1px;height:1px}
+#pimg{width:100%;max-height:280px;object-fit:contain;border-radius:20px;margin-top:12px;background:var(--card)}
+.line{padding:12px;margin-bottom:10px;display:flex;gap:10px;align-items:center}
+.line .tr{color:var(--blue);font-size:15px}
+.spin{width:18px;height:18px;border:2.5px solid #d32f2f40;border-top-color:var(--red);border-radius:50%;animation:s .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes s{to{transform:rotate(1turn)}}
+.step{display:flex;gap:12px;position:relative;padding-bottom:16px}
+.step .dot{width:30px;height:30px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;z-index:1}
+.step:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:0;width:4px;background:var(--line)}
+.dir{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:12px;font-weight:700;color:#fff;font-size:15px}
+.mform{display:grid;gap:10px;margin-top:10px}
+/* learn */
+.hero{background:var(--hdr);color:#fff;border-radius:26px;padding:18px;box-shadow:0 4px 14px #d32f2f40}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stats div{background:#ffffff29;border-radius:16px;text-align:center;padding:10px 0;font-size:12px}
+.stats b{display:block;font-size:24px}
+.hero .btn{flex:1}
+.hero .btn:first-child{background:#fff;color:var(--red)}
+.word{display:flex;gap:12px;align-items:center;padding:12px;margin-bottom:10px;width:100%;text-align:left}
+.lv{display:flex;gap:3px;margin-top:4px}.lv i{width:14px;height:4px;border-radius:2px;background:var(--line)}.lv i.on{background:#43a047}
+.fc{perspective:1200px;flex:1;margin:16px 0;min-height:300px}
+.fc .in{position:relative;width:100%;height:100%;min-height:300px;transition:transform .45s;transform-style:preserve-3d}
+.fc .in.flip{transform:rotateY(180deg)}
+.fc .face{position:absolute;inset:0;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;border-radius:32px;background:var(--card);box-shadow:0 6px 20px #0000001f}
+.fc .back{transform:rotateY(180deg)}
+.fc .huge{font-size:52px;font-weight:700;line-height:1.2}
+.bar{height:4px;background:var(--line)}.bar i{display:block;height:100%;background:var(--gold)}
+/* overlays */
+.page{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+.page header .ib{margin-left:0}
+.page main{flex:1}
+.trip{overflow:hidden;margin-bottom:12px;border:2px solid transparent}
+.trip.on{border-color:var(--red)}
+.trip .top{display:flex;align-items:center;gap:10px;padding:14px;width:100%;text-align:left}
+.trip.on .top{background:var(--hdr);color:#fff}
+.trip .top .ib{background:#0000000f}.trip.on .top .ib{background:#ffffff33;color:#fff}
+.info{padding:6px 14px 2px;font-size:14px}
+.info div{display:flex;gap:10px;margin-bottom:6px}
+.info i{font-style:normal;width:26px;flex:none;text-align:center}
+.form label{display:block;font-size:13px;color:var(--muted);margin:12px 4px 4px}
+.form input,.form textarea{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px}
+.set{padding:16px;margin-bottom:12px}
+.set h3{margin:0 0 8px;font-size:16px}
+.set p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.sw{width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked=true]{background:var(--red)}.sw[aria-checked=true]::after{left:25px}
+#show{position:fixed;inset:0;z-index:9;background:#fff;color:#1f1a17;display:flex;flex-direction:column;padding:20px}
+#show .txt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:transform .3s}
+#show .txt.flip{transform:rotate(180deg)}
+#show .z{font-size:clamp(34px,11vw,64px);font-weight:700;line-height:1.2;white-space:pre-line}
+#show .p{font-size:22px;color:#9a5b2e;margin-top:14px}
+#show .m{background:#fff7f2;border-radius:16px;padding:12px;text-align:center;color:#7a6f69}
+#show .btn.alt{background:#fbefe8;color:#1f1a17;box-shadow:none;flex:1}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1f1a17;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;z-index:10;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hdr">
+    <div><h1 id="ttl">Dịch Du Lịch</h1><button class="chip" id="tripchip" data-go="trips"></button></div>
+    <button class="ib" data-go="settings" aria-label="Cài đặt" id="gear"></button>
+  </header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</div>
+<div id="overlay"></div>
+<div id="show" hidden></div>
+<div id="toast"></div>
+<input type="file" id="fcam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fgal" accept="image/*" hidden>
+<script id="phrases" type="application/json">[{"id":"basics","e":"👋","vi":"Cơ bản","en":"Basics","c":"#FFE0B2","tvi":"Thêm 请 (qǐng) ở đầu câu để lịch sự hơn. Người TQ ít nói tiếng Anh, hãy đưa màn hình cho họ xem.","ten":"Start with 请 (qǐng, 'please') to be polite. Few people speak English, so show them the screen.","p":[["👋","Xin chào","Hello","你好","nǐ hǎo"],["🙏","Cảm ơn","Thank you","谢谢","xiè xie"],["😔","Xin lỗi","Sorry","对不起","duì bu qǐ"],["🙋","Làm ơn cho tôi hỏi","Excuse me, may I ask…","请问一下","qǐng wèn yí xià"],["✅","Vâng, đúng rồi","Yes, that's right","是的","shì de"],["🙅","Không cần, cảm ơn","No thanks, I don't need it","不用了，谢谢","bú yòng le, xiè xie"],["🤷","Tôi không hiểu","I don't understand","我听不懂","wǒ tīng bu dǒng"],["🇻🇳","Tôi là người Việt Nam","I'm from Vietnam","我是越南人","wǒ shì yuè nán rén"],["🐢","Làm ơn nói chậm một chút","Please speak more slowly","请说慢一点","qǐng shuō màn yì diǎn"],["📱","Bạn gõ vào điện thoại của tôi được không?","Could you type it on my phone?","可以写在我的手机上吗？","kě yǐ xiě zài wǒ de shǒu jī shang ma?"],["💰","Bao nhiêu tiền?","How much is it?","多少钱？","duō shao qián?"],["🚻","Nhà vệ sinh ở đâu?","Where is the toilet?","洗手间在哪里？","xǐ shǒu jiān zài nǎ lǐ?"],["🔤","Có ai nói tiếng Anh không?","Does anyone speak English?","有人会说英语吗？","yǒu rén huì shuō yīng yǔ ma?"],["👌","Không sao đâu","It's okay / no problem","没关系","méi guān xi"],["👍","Được / OK","OK","好的","hǎo de"],["👋","Tạm biệt","Goodbye","再见","zài jiàn"]],"r":[["✔️","Có","Yes / there is","有","yǒu"],["✖️","Không có","No / there isn't","没有","méi yǒu"],["🚫","Không được","Not allowed / no way","不行","bù xíng"],["⏳","Đợi một chút","Wait a moment","等一下","děng yí xià"],["👉","Ở đằng kia","Over there","在那边","zài nà biān"],["❓","Bạn muốn gì?","What do you want?","你要什么？","nǐ yào shén me?"]]},{"id":"restaurant","e":"🍜","vi":"Nhà hàng","en":"Restaurant","c":"#FFCDD2","tvi":"Nhiều quán bắt quét mã QR trên bàn để gọi món (cần Alipay/WeChat). Nước miễn phí thường là nước nóng (热水).","ten":"Many places want you to scan the table QR code to order (Alipay/WeChat). Free water is usually hot (热水).","p":[["👥","Chúng tôi có 6 người","There are six of us","我们有六个人","wǒ men yǒu liù ge rén"],["📋","Cho tôi xem thực đơn","The menu, please","请给我菜单","qǐng gěi wǒ cài dān"],["🖼️","Có thực đơn có hình không?","Do you have a menu with pictures?","有带图片的菜单吗？","yǒu dài tú piàn de cài dān ma?"],["⭐","Món nào ngon nhất ở đây?","What do you recommend?","你们的招牌菜是什么？","nǐ men de zhāo pái cài shì shén me?"],["👉","Cho tôi món này","I'll have this one","我要这个","wǒ yào zhè ge"],["🌶️","Không cay","Not spicy","不要辣","bú yào là"],["🔥","Hơi cay thôi","Just a little spicy","微辣","wēi là"],["🐷","Tôi không ăn thịt heo","I don't eat pork","我不吃猪肉","wǒ bù chī zhū ròu"],["🥬","Tôi ăn chay","I'm vegetarian","我吃素","wǒ chī sù"],["🥜","Tôi bị dị ứng đậu phộng","I'm allergic to peanuts","我对花生过敏","wǒ duì huā shēng guò mǐn"],["🧊","Cho tôi nước lạnh / nước đá","Cold / iced water, please","请给我冰水","qǐng gěi wǒ bīng shuǐ"],["🍚","Cho thêm một bát cơm","One more bowl of rice","再来一碗米饭","zài lái yì wǎn mǐ fàn"],["🥢","Cho thêm một đôi đũa","One more pair of chopsticks","再给我一双筷子","zài gěi wǒ yì shuāng kuài zi"],["🥡","Gói mang về được không?","Can I take the leftovers?","可以打包吗？","kě yǐ dǎ bāo ma?"],["😋","Rất ngon!","Delicious!","很好吃！","hěn hǎo chī!"],["🧾","Tính tiền","The bill, please","买单","mǎi dān"]],"r":[["🔢","Mấy người?","How many people?","几位？","jǐ wèi?"],["📲","Quét mã để gọi món","Scan the code to order","扫码点餐","sǎo mǎ diǎn cān"],["🌶️","Có ăn cay không?","Do you want it spicy?","要辣吗？","yào là ma?"],["🏠","Ăn ở đây hay mang về?","Eat here or take away?","在这儿吃还是带走？","zài zhèr chī hái shì dài zǒu?"],["❌","Hết món rồi","Sold out","卖完了","mài wán le"],["⏳","Phải đợi khoảng 20 phút","About 20 minutes' wait","要等二十分钟左右","yào děng èr shí fēn zhōng zuǒ yòu"]]},{"id":"hotel","e":"🏨","vi":"Khách sạn","en":"Hotel","c":"#C5CAE9","tvi":"Khi nhận phòng sẽ cần hộ chiếu của mọi người và thường thu tiền cọc (押金). Thẻ khách sạn ở mục Chuyến đi có địa chỉ cho taxi.","ten":"Check-in needs everyone's passport and usually a deposit (押金). The trip card has your hotel address for taxis.","p":[["🛎️","Tôi đã đặt phòng","I have a reservation","我预订了房间","wǒ yù dìng le fáng jiān"],["🪪","Đây là hộ chiếu của tôi","Here is my passport","这是我的护照","zhè shì wǒ de hù zhào"],["⏰","Nhận phòng sớm được không?","Can I check in early?","可以提前入住吗？","kě yǐ tí qián rù zhù ma?"],["🕛","Mấy giờ trả phòng?","What time is check-out?","几点退房？","jǐ diǎn tuì fáng?"],["🍳","Bữa sáng mấy giờ, ở đâu?","When and where is breakfast?","早餐几点，在哪里？","zǎo cān jǐ diǎn, zài nǎ lǐ?"],["📶","Mật khẩu wifi là gì?","What's the Wi-Fi password?","WiFi密码是多少？","WiFi mì mǎ shì duō shao?"],["🧳","Gửi hành lý ở đây được không?","Can I leave my luggage here?","可以寄存行李吗？","kě yǐ jì cún xíng li ma?"],["🔑","Thẻ phòng không mở được cửa","My key card doesn't open the door","我的房卡打不开门","wǒ de fáng kǎ dǎ bu kāi mén"],["🧺","Cho tôi thêm khăn tắm","More towels, please","请再给我几条毛巾","qǐng zài gěi wǒ jǐ tiáo máo jīn"],["❄️","Điều hòa / máy sưởi bị hỏng","The air-con / heating doesn't work","空调坏了","kōng tiáo huài le"],["🚿","Không có nước nóng","There's no hot water","没有热水","méi yǒu rè shuǐ"],["🧹","Làm ơn dọn phòng","Please clean the room","请打扫房间","qǐng dǎ sǎo fáng jiān"],["🔌","Có ổ cắm chuyển đổi không?","Do you have a plug adapter?","有转换插头吗？","yǒu zhuǎn huàn chā tóu ma?"],["🚕","Gọi giúp tôi một chiếc taxi","Please call a taxi for me","请帮我叫一辆出租车","qǐng bāng wǒ jiào yí liàng chū zū chē"]],"r":[["🪪","Xin xuất trình hộ chiếu","Please show your passport","请出示护照","qǐng chū shì hù zhào"],["💴","Tiền đặt cọc","Deposit","押金","yā jīn"],["🕑","2 giờ chiều mới nhận phòng","Check-in is at 2 pm","下午两点以后入住","xià wǔ liǎng diǎn yǐ hòu rù zhù"],["🛗","Thang máy ở đằng kia","The lift is over there","电梯在那边","diàn tī zài nà biān"],["🏢","Phòng ở tầng 5","Your room is on the 5th floor","房间在五楼","fáng jiān zài wǔ lóu"]]},{"id":"taxi","e":"🚕","vi":"Taxi & DiDi","en":"Taxi & DiDi","c":"#FFF59D","tvi":"Tài xế DiDi thường hỏi 4 số cuối điện thoại (尾号). Đưa địa chỉ tiếng Trung cho tài xế xem thay vì đọc.","ten":"DiDi drivers usually ask the last 4 digits of your phone (尾号). Show the Chinese address rather than saying it.","p":[["📍","Cho tôi đến địa chỉ này","Please take me to this address","请带我去这个地址","qǐng dài wǒ qù zhè ge dì zhǐ"],["🏨","Về khách sạn của tôi","To my hotel, please","去我的酒店","qù wǒ de jiǔ diàn"],["⏱️","Đi mất bao lâu?","How long will it take?","要多长时间？","yào duō cháng shí jiān?"],["💵","Khoảng bao nhiêu tiền?","Roughly how much?","大概多少钱？","dà gài duō shao qián?"],["🛑","Dừng ở đây","Stop here, please","请在这里停车","qǐng zài zhè lǐ tíng chē"],["🐢","Làm ơn đi chậm thôi","Please drive more slowly","请开慢一点","qǐng kāi màn yì diǎn"],["🧳","Mở cốp xe giúp tôi","Please open the boot","请打开后备箱","qǐng dǎ kāi hòu bèi xiāng"],["📱","Tôi đã đặt DiDi","I booked a DiDi","我叫了滴滴","wǒ jiào le dī dī"],["🔢","4 số cuối điện thoại của tôi là…","The last four digits of my phone are…","我的手机尾号是…","wǒ de shǒu jī wěi hào shì…"],["📍","Tôi đang đứng ở đây","I'm standing right here","我就在这里","wǒ jiù zài zhè lǐ"],["🧾","Cho tôi hóa đơn","A receipt, please","请给我发票","qǐng gěi wǒ fā piào"]],"r":[["❓","Đi đâu?","Where to?","去哪儿？","qù nǎr?"],["🔢","Số đuôi điện thoại là gì?","Last digits of your phone?","手机尾号多少？","shǒu jī wěi hào duō shao?"],["🔒","Thắt dây an toàn","Fasten your seat belt","系好安全带","jì hǎo ān quán dài"],["🏁","Đến rồi","We're here","到了","dào le"],["🚫","Ở đây không dừng được","Can't stop here","这里不能停","zhè lǐ bù néng tíng"]]},{"id":"metro","e":"🚇","vi":"Tàu điện & tàu cao tốc","en":"Metro & train","c":"#B2DFDB","tvi":"Quét mã Metro trong Alipay để qua cổng. Đi tàu cao tốc (Tô Châu, Hàng Châu) cần mang hộ chiếu.","ten":"Use the Alipay metro QR code at the gates. High-speed trains (Suzhou, Hangzhou) need your passport.","p":[["🚇","Ga tàu điện ngầm gần nhất ở đâu?","Where is the nearest metro station?","最近的地铁站在哪里？","zuì jìn de dì tiě zhàn zài nǎ lǐ?"],["🎫","Mua vé ở đâu?","Where can I buy tickets?","在哪里买票？","zài nǎ lǐ mǎi piào?"],["🔁","Tôi phải đổi tuyến ở đâu?","Where do I change lines?","我应该在哪里换乘？","wǒ yīng gāi zài nǎ lǐ huàn chéng?"],["➡️","Tàu này có đi … không?","Does this train go to …?","这趟车去…吗？","zhè tàng chē qù … ma?"],["🚪","Ra cửa số mấy?","Which exit should I take?","我应该从几号口出去？","wǒ yīng gāi cóng jǐ hào kǒu chū qù?"],["⏭️","Còn mấy ga nữa?","How many more stops?","还有几站？","hái yǒu jǐ zhàn?"],["🚄","Tôi đi tàu cao tốc đến Tô Châu","I'm taking the fast train to Suzhou","我坐高铁去苏州","wǒ zuò gāo tiě qù sū zhōu"],["🚄","Tôi đi tàu cao tốc đến Hàng Châu","I'm taking the fast train to Hangzhou","我坐高铁去杭州","wǒ zuò gāo tiě qù háng zhōu"],["🧭","Cửa soát vé số mấy?","Which ticket gate?","在几号检票口？","zài jǐ hào jiǎn piào kǒu?"],["🛬","Đi tàu Maglev ra sân bay Phố Đông ở đâu?","Where do I take the Maglev to Pudong Airport?","去浦东机场的磁悬浮在哪里坐？","qù pǔ dōng jī chǎng de cí xuán fú zài nǎ lǐ zuò?"]],"r":[["2️⃣","Đi tuyến số 2","Take Line 2","坐二号线","zuò èr hào xiàn"],["🔁","Đổi tàu ở Quảng trường Nhân Dân","Change at People's Square","在人民广场换乘","zài rén mín guǎng chǎng huàn chéng"],["↩️","Bạn đi ngược chiều rồi","You're going the wrong way","坐反了","zuò fǎn le"],["⏭️","Ga tiếp theo","Next station","下一站","xià yí zhàn"],["🪪","Xin xuất trình giấy tờ","Please show your ID","请出示证件","qǐng chū shì zhèng jiàn"]]},{"id":"directions","e":"🧭","vi":"Hỏi đường","en":"Directions","c":"#DCEDC8","tvi":"Mẫu câu: [địa điểm] + 在哪里？(zài nǎ lǐ = ở đâu). Dùng Amap/Baidu Maps vì Google Maps sai lệch ở TQ.","ten":"Pattern: [place] + 在哪里？(zài nǎ lǐ = where is). Use Amap/Baidu Maps; Google Maps is offset in China.","p":[["🧭","… ở đâu?","Where is …?","…在哪里？","… zài nǎ lǐ?"],["🗺️","Bạn chỉ trên bản đồ giúp tôi được không?","Could you show me on the map?","可以在地图上指给我看吗？","kě yǐ zài dì tú shang zhǐ gěi wǒ kàn ma?"],["🚶","Đi bộ có xa không?","Is it far to walk?","走路远吗？","zǒu lù yuǎn ma?"],["⏱️","Đi bộ mất mấy phút?","How many minutes on foot?","走路要几分钟？","zǒu lù yào jǐ fēn zhōng?"],["😵","Tôi bị lạc đường","I'm lost","我迷路了","wǒ mí lù le"],["🏧","Gần đây có cây ATM không?","Is there an ATM nearby?","附近有取款机吗？","fù jìn yǒu qǔ kuǎn jī ma?"],["🏪","Gần đây có cửa hàng tiện lợi không?","Is there a convenience store nearby?","附近有便利店吗？","fù jìn yǒu biàn lì diàn ma?"],["💊","Gần đây có hiệu thuốc không?","Is there a pharmacy nearby?","附近有药店吗？","fù jìn yǒu yào diàn ma?"]],"r":[["⬅️","Rẽ trái","Turn left","左转","zuǒ zhuǎn"],["➡️","Rẽ phải","Turn right","右转","yòu zhuǎn"],["⬆️","Đi thẳng","Go straight","一直走","yì zhí zǒu"],["🔜","Ở phía trước","Up ahead","在前面","zài qián miàn"],["↔️","Ở bên cạnh","Next to it","在旁边","zài páng biān"],["🔄","Ở đối diện","Across the road","在对面","zài duì miàn"],["🚸","Qua đường","Cross the road","过马路","guò mǎ lù"],["👌","Rất gần","Very close","很近","hěn jìn"],["🛣️","Rất xa","Very far","很远","hěn yuǎn"]]},{"id":"shopping","e":"🛍️","vi":"Mua sắm & mặc cả","en":"Shopping","c":"#F8BBD0","tvi":"Ở chợ (như chợ Thất Bảo, phố cổ) có thể trả giá, bắt đầu từ khoảng 50%. Trung tâm thương mại thì giá cố định.","ten":"At markets you can bargain, start around half price. Malls have fixed prices.","p":[["👀","Tôi chỉ xem thôi","I'm just looking","我只是看看","wǒ zhǐ shì kàn kan"],["💰","Cái này bao nhiêu tiền?","How much is this?","这个多少钱？","zhè ge duō shao qián?"],["😱","Đắt quá!","Too expensive!","太贵了！","tài guì le!"],["🤝","Bớt chút được không?","Can you make it cheaper?","可以便宜一点吗？","kě yǐ pián yi yì diǎn ma?"],["💯","… tệ được không?","How about … yuan?","…块可以吗？","… kuài kě yǐ ma?"],["2️⃣","Mua hai cái có giảm không?","A discount if I buy two?","买两个可以便宜点吗？","mǎi liǎng ge kě yǐ pián yi diǎn ma?"],["📏","Có size lớn hơn không?","Do you have a bigger size?","有大一点的吗？","yǒu dà yì diǎn de ma?"],["🤏","Có size nhỏ hơn không?","Do you have a smaller size?","有小一点的吗？","yǒu xiǎo yì diǎn de ma?"],["🎨","Có màu khác không?","Any other colours?","有别的颜色吗？","yǒu bié de yán sè ma?"],["👗","Tôi mặc thử được không?","Can I try it on?","可以试一下吗？","kě yǐ shì yí xià ma?"],["🛒","Tôi mua cái này","I'll buy this","我买这个","wǒ mǎi zhè ge"],["🛍️","Cho tôi một cái túi","A bag, please","请给我一个袋子","qǐng gěi wǒ yí ge dài zi"]],"r":[["🚫","Không bớt được nữa","Can't go lower","不能再便宜了","bù néng zài pián yi le"],["🏷️","Giá thấp nhất rồi","That's the lowest price","最低价了","zuì dī jià le"],["🔖","Giảm 20%","20% off","打八折","dǎ bā zhé"],["🛍️","Có cần túi không?","Do you need a bag?","要袋子吗？","yào dài zi ma?"],["❌","Hết hàng rồi","Out of stock","没货了","méi huò le"]]},{"id":"payment","e":"💳","vi":"Thanh toán","en":"Payment","c":"#B3E5FC","tvi":"Gần như mọi nơi dùng Alipay/WeChat Pay. 我扫你 = tôi quét mã của quán; 你扫我 = quán quét mã của tôi. Mang ít tiền mặt dự phòng.","ten":"Almost everywhere uses Alipay/WeChat Pay. 我扫你 = I scan your code; 你扫我 = you scan mine. Carry a little cash.","p":[["📲","Trả bằng Alipay được không?","Can I pay with Alipay?","可以用支付宝吗？","kě yǐ yòng zhī fù bǎo ma?"],["💬","Trả bằng WeChat Pay được không?","Can I pay with WeChat Pay?","可以用微信支付吗？","kě yǐ yòng wēi xìn zhī fù ma?"],["💴","Trả tiền mặt được không?","Can I pay cash?","可以付现金吗？","kě yǐ fù xiàn jīn ma?"],["💳","Quẹt thẻ Visa được không?","Can I pay by Visa card?","可以刷Visa卡吗？","kě yǐ shuā Visa kǎ ma?"],["📷","Tôi quét mã của bạn","I'll scan your code","我扫你","wǒ sǎo nǐ"],["🔳","Bạn quét mã của tôi","Please scan my code","你扫我","nǐ sǎo wǒ"],["✅","Tôi trả rồi","I've paid","我已经付了","wǒ yǐ jīng fù le"],["🪙","Có tiền lẻ không?","Do you have change?","有零钱吗？","yǒu líng qián ma?"],["➗","Chúng tôi trả riêng","We'll pay separately","我们分开付","wǒ men fēn kāi fù"]],"r":[["📷","Quét ở đây","Scan here","扫这里","sǎo zhè lǐ"],["💴","Chỉ nhận tiền mặt","Cash only","只收现金","zhǐ shōu xiàn jīn"],["✅","Thanh toán thành công","Payment successful","付款成功","fù kuǎn chéng gōng"],["❓","Chưa nhận được tiền","We haven't received it","没收到","méi shōu dào"],["🔢","Tổng cộng 85 tệ","That's 85 yuan in total","一共八十五块","yí gòng bā shí wǔ kuài"]]},{"id":"sights","e":"🏯","vi":"Tham quan","en":"Sightseeing","c":"#D1C4E9","tvi":"Nhiều điểm (Dự Viên, bảo tàng) cần đặt trước bằng hộ chiếu. Bến Thượng Hải đẹp nhất sau 18h khi lên đèn.","ten":"Many sights (Yu Garden, museums) need booking with your passport. The Bund is best after 6 pm when the lights come on.","p":[["🎟️","Cho tôi 6 vé","Six tickets, please","我要六张票","wǒ yào liù zhāng piào"],["🧒","Có giảm giá cho trẻ em / sinh viên không?","Discount for children / students?","儿童或学生有优惠吗？","ér tóng huò xué sheng yǒu yōu huì ma?"],["🕔","Mấy giờ đóng cửa?","What time do you close?","几点关门？","jǐ diǎn guān mén?"],["🚪","Lối vào ở đâu?","Where is the entrance?","入口在哪里？","rù kǒu zài nǎ lǐ?"],["📸","Chụp giúp chúng tôi một tấm được không?","Could you take a photo of us?","可以帮我们拍张照吗？","kě yǐ bāng wǒ men pāi zhāng zhào ma?"],["📷","Ở đây chụp ảnh được không?","Can I take photos here?","这里可以拍照吗？","zhè lǐ kě yǐ pāi zhào ma?"],["🌃","Tôi muốn đến Bến Thượng Hải","I want to go to the Bund","我想去外滩","wǒ xiǎng qù wài tān"],["🗼","Tôi muốn đến tháp Minh Châu Phương Đông","I want to go to the Oriental Pearl Tower","我想去东方明珠","wǒ xiǎng qù dōng fāng míng zhū"],["🏯","Tôi muốn đến Dự Viên","I want to go to Yu Garden","我想去豫园","wǒ xiǎng qù yù yuán"],["🛍️","Tôi muốn đến phố đi bộ Nam Kinh","I want to go to Nanjing Road","我想去南京路步行街","wǒ xiǎng qù nán jīng lù bù xíng jiē"],["🏰","Tôi muốn đến Disneyland Thượng Hải","I want to go to Shanghai Disneyland","我想去上海迪士尼乐园","wǒ xiǎng qù shàng hǎi dí shì ní lè yuán"],["🛳️","Đi thuyền trên sông Hoàng Phố ở đâu?","Where is the Huangpu River cruise?","黄浦江游船在哪里坐？","huáng pǔ jiāng yóu chuán zài nǎ lǐ zuò?"]],"r":[["📅","Cần đặt trước","You need to book in advance","需要预约","xū yào yù yuē"],["❌","Hết vé rồi","Tickets are sold out","门票卖完了","mén piào mài wán le"],["🚶","Xếp hàng ở đây","Queue here","在这里排队","zài zhè lǐ pái duì"],["🚫","Không được chụp ảnh","No photos","禁止拍照","jìn zhǐ pāi zhào"],["🔒","Hôm nay đóng cửa","Closed today","今天闭馆","jīn tiān bì guǎn"]]},{"id":"cafe","e":"🧋","vi":"Cà phê & trà sữa","en":"Café & bubble tea","c":"#D7CCC8","tvi":"Gọi đồ uống: [món] + [đá] + [đường]. Ví dụ: 一杯奶茶，少冰，半糖 = một ly trà sữa, ít đá, 50% đường.","ten":"Order as [drink] + [ice] + [sugar], e.g. 一杯奶茶，少冰，半糖 = one milk tea, less ice, half sugar.","p":[["🧋","Cho tôi một ly trà sữa","One milk tea, please","一杯奶茶","yì bēi nǎi chá"],["🫧","Thêm trân châu","Add tapioca pearls","加珍珠","jiā zhēn zhū"],["☕","Một ly latte","One latte","一杯拿铁","yì bēi ná tiě"],["🖤","Một ly cà phê đen (Americano)","One Americano","一杯美式咖啡","yì bēi měi shì kā fēi"],["🧊","Ít đá","Less ice","少冰","shǎo bīng"],["🚫","Không đá","No ice","去冰","qù bīng"],["♨️","Nóng","Hot","热的","rè de"],["🍬","50% đường","Half sugar","半糖","bàn táng"],["🍃","Không đường","No sugar","无糖","wú táng"],["🥤","Size lớn","Large size","大杯","dà bēi"]],"r":[["🌡️","Muốn nóng hay lạnh?","Hot or cold?","要热的还是冰的？","yào rè de hái shì bīng de?"],["🍬","Độ ngọt thế nào?","How sweet?","甜度呢？","tián dù ne?"],["📲","Quét mã để gọi đồ","Scan the code to order","扫码点单","sǎo mǎ diǎn dān"],["⏳","Vui lòng đợi một chút","Please wait a moment","请稍等","qǐng shāo děng"],["🔢","Số của bạn là…","Your number is…","您的取餐号是…","nín de qǔ cān hào shì…"]]},{"id":"emergency","e":"🚑","vi":"Khẩn cấp & sức khỏe","en":"Emergency & health","c":"#EF9A9A","tvi":"Cảnh sát 110 · Cứu thương 120 · Cứu hỏa 119. Ghi lại địa chỉ khách sạn ở mục Chuyến đi.","ten":"Police 110 · Ambulance 120 · Fire 119. Keep your hotel address in the trip profile.","p":[["🆘","Cứu tôi với!","Help!","救命！","jiù mìng!"],["🚑","Gọi xe cứu thương giúp tôi!","Please call an ambulance!","请叫救护车！","qǐng jiào jiù hù chē!"],["👮","Gọi cảnh sát giúp tôi!","Please call the police!","请帮我报警！","qǐng bāng wǒ bào jǐng!"],["🏥","Bệnh viện gần nhất ở đâu?","Where is the nearest hospital?","最近的医院在哪里？","zuì jìn de yī yuàn zài nǎ lǐ?"],["💊","Hiệu thuốc ở đâu?","Where is a pharmacy?","药店在哪里？","yào diàn zài nǎ lǐ?"],["🤒","Tôi bị sốt","I have a fever","我发烧了","wǒ fā shāo le"],["🤧","Tôi bị cảm","I have a cold","我感冒了","wǒ gǎn mào le"],["🤢","Tôi bị đau bụng","I have a stomach ache","我肚子疼","wǒ dù zi téng"],["🤕","Tôi bị đau đầu","I have a headache","我头疼","wǒ tóu téng"],["😷","Tôi bị dị ứng với thuốc này","I'm allergic to this medicine","我对这种药过敏","wǒ duì zhè zhǒng yào guò mǐn"],["👛","Tôi bị mất ví","I lost my wallet","我的钱包丢了","wǒ de qián bāo diū le"],["🛂","Tôi bị mất hộ chiếu","I lost my passport","我的护照丢了","wǒ de hù zhào diū le"],["📱","Tôi bị mất điện thoại","I lost my phone","我的手机丢了","wǒ de shǒu jī diū le"],["🧒","Bạn tôi bị lạc","I've lost my friend","我的朋友走丢了","wǒ de péng you zǒu diū le"],["🇻🇳","Đưa tôi đến Tổng lãnh sự quán Việt Nam","Take me to the Vietnamese Consulate","请带我去越南总领事馆","qǐng dài wǒ qù yuè nán zǒng lǐng shì guǎn"]],"r":[["❓","Bạn khó chịu ở đâu?","Where does it hurt?","哪里不舒服？","nǎ lǐ bù shū fu?"],["😌","Đừng lo","Don't worry","别担心","bié dān xīn"],["3️⃣","Ngày uống 3 lần","Three times a day","一天三次","yì tiān sān cì"],["🍚","Uống sau bữa ăn","Take after meals","饭后吃","fàn hòu chī"],["🪪","Xin cho xem giấy tờ","Your ID, please","请出示证件","qǐng chū shì zhèng jiàn"]]},{"id":"airport","e":"✈️","vi":"Sân bay","en":"Airport","c":"#CFD8DC","tvi":"Sạc dự phòng phải mang theo người (không ký gửi) và phải có ký hiệu 3C. Đến sân bay Phố Đông (PVG) trước giờ bay 3 tiếng.","ten":"Power banks go in hand luggage only (and need the 3C mark). Get to Pudong (PVG) 3 hours early.","p":[["🛫","Quầy làm thủ tục ở đâu?","Where is the check-in counter?","值机柜台在哪里？","zhí jī guì tái zài nǎ lǐ?"],["🧳","Tôi muốn ký gửi hành lý này","I'd like to check in this bag","我要托运这个行李","wǒ yào tuō yùn zhè ge xíng li"],["🚪","Cửa ra máy bay số … ở đâu?","Where is gate …?","…号登机口在哪里？","… hào dēng jī kǒu zài nǎ lǐ?"],["🔋","Sạc dự phòng mang lên máy bay được không?","Can I take a power bank on board?","充电宝可以带上飞机吗？","chōng diàn bǎo kě yǐ dài shàng fēi jī ma?"],["💸","Hoàn thuế ở đâu?","Where is the tax refund?","在哪里办理退税？","zài nǎ lǐ bàn lǐ tuì shuì?"],["⏰","Chuyến bay bị trễ à?","Is the flight delayed?","航班延误了吗？","háng bān yán wù le ma?"],["🧍","Tôi đi Thành phố Hồ Chí Minh","I'm flying to Ho Chi Minh City","我去胡志明市","wǒ qù hú zhì míng shì"]],"r":[["🎫","Xin xuất trình thẻ lên máy bay","Boarding pass, please","请出示登机牌","qǐng chū shì dēng jī pái"],["⚖️","Hành lý quá cân rồi","Your bag is overweight","超重了","chāo zhòng le"],["🔋","Sạc dự phòng không được ký gửi","Power banks can't be checked in","充电宝不能托运","chōng diàn bǎo bù néng tuō yùn"],["🛫","Bắt đầu lên máy bay","Boarding now","开始登机","kāi shǐ dēng jī"],["💧","Đổ nước đi","Please empty your water","请把水倒掉","qǐng bǎ shuǐ dào diào"]]}]</script>
+<script id="metro" type="application/json">{"s":[["莘庄","xinzhuang"],["外环路","waihuan lu"],["莲花路","lianhua lu"],["锦江乐园","jinjiangleyuan"],["上海南站","shanghai nanzhan"],["漕宝路","caobao lu"],["上海体育馆","shanghai tiyuguan"],["徐家汇","xujiahui"],["衡山路","hengshan lu"],["常熟路","changshu lu"],["陕西南路","shaanxi nanlu"],["一大会址·黄陂南路","yi dahui zhi huangpi nanlu"],["人民广场","renmin guangchang"],["新闸路","xinzha lu"],["汉中路","hanzhong lu"],["上海火车站","shanghai huochezhan"],["中山北路","zhongshan beilu"],["延长路","yanchang lu"],["上海马戏城","shanghai maxicheng"],["汶水路","wenshui lu"],["彭浦新村","pengpuxincun"],["共康路","gongkang lu"],["通河新村","tonghe xincun"],["呼兰路","hulan lu"],["共富新村","gongfu xincun"],["宝安公路","baoan gonglu"],["友谊西路","youyi xilu"],["富锦路","fujin lu"],["浦东1号2号航站楼","pudong 1 hao 2 hao hangzhanlou"],["海天三路","haitian san lu"],["远东大道","yuandong dadao"],["凌空路","lingkong lu"],["川沙","chuansha"],["华夏东路","huaxia donglu"],["创新中路","chuangxin zhonglu"],["唐镇","tangzhen"],["广兰路","guanglan lu"],["金科路","jinke lu"],["张江高科","zhangjiang gaoke"],["龙阳路","longyang lu"],["世纪公园","shiji gongyuan"],["上海科技馆","shanghai kejiguan"],["世纪大道","shiji dadao"],["浦东南路(原东昌路)","pudong nanlu (yuandongchang lu)"],["陆家嘴","lujiazui"],["南京东路","nanjing donglu"],["南京西路","nanjing xilu"],["静安寺","jingansi"],["江苏路","jiangsulu"],["中山公园","zhongshan gongyuan"],["娄山关路","loushanguan lu"],["威宁路","weining lu"],["北新泾","beixinjing"],["淞虹路","songhong lu"],["虹桥2号航站楼","hongqiao 2 hao hangzhanlou"],["虹桥火车站","hongqiao huochezhan"],["国家会展中心(2号线)","guojia huizhan zhongxin (2 hao xian)"],["蟠祥路·国家会计学院","panxiang lu guojia kuaiji xueyuan"],["江杨北路","jiangyang beilu"],["铁力路","tieli lu"],["友谊路","youyi lu"],["宝杨路","baoyang lu"],["水产路","shuichan lu"],["淞滨路","songbin lu"],["张华浜","zhanghuabang"],["淞发路","songfa lu"],["长江南路","changjiang nanlu"],["殷高西路","yingao xilu"],["江湾镇","jiangwanzhen"],["大柏树","dabaishu"],["赤峰路","chifeng lu"],["虹口足球场","hongkou zuqiuchang"],["东宝兴路","dongbaoxing lu"],["宝山路","baoshan lu"],["中潭路","zhongtan lu"],["镇坪路","zhenping lu"],["曹杨路","caoyang lu"],["金沙江路","jinshajiang lu"],["延安西路","yanan xilu"],["虹桥路","hongqiao lu"],["宜山路","yishan lu"],["漕溪路","caoxi lu"],["龙漕路","longcao lu"],["石龙路","shilong lu"],["海伦路","hailun lu"],["临平路","linping lu"],["大连路","dalian lu"],["杨树浦路","yangshupu lu"],["浦东大道","pudong dadao"],["向城路","xiangcheng lu"],["蓝村路","lancun lu"],["塘桥","tangqiao"],["南浦大桥","nanpu daqiao"],["西藏南路","xizang nanlu"],["鲁班路","luban lu"],["大木桥路","damuqiao lu"],["东安路","dongan lu"],["上海体育场","shanghai tiyuchang"],["春申路","chunshen lu"],["银都路","yindu lu"],["颛桥","zhuanqiao"],["北桥","beiqiao"],["剑川路","jianchuan lu"],["东川路","dongchuan lu"],["金平路","jinping lu"],["华宁路","huaning lu"],["文井路","wenjing lu"],["闵行开发区","minhang kaifaqu"],["江川路","jiangchuan lu"],["西渡","xidu"],["萧塘","xiaotang"],["奉浦大道","fengpu dadao"],["环城东路","huancheng donglu"],["望园路","wangyuan lu"],["金海湖","jinhaihu"],["奉贤新城","fengxian xincheng"],["东方体育中心","dongfang tiyuzhongxin"],["灵岩南路","lingyan nanlu"],["上南路","shangnanlu"],["华夏西路","huaxia xilu"],["高青路","gaoqing lu"],["东明路","dong ming lu"],["高科西路","gaoke xilu"],["临沂新村","linyi xincun"],["上海儿童医学中心","shanghai ertong yixue zhongxin"],["浦电路","pudian lu"],["源深体育中心","yuanshen tiyu zhongxin"],["民生路","minshenglu"],["北洋泾路","beiyangjing lu"],["德平路","deping lu"],["云山路","yunshan lu"],["金桥路","jinqiao lu"],["博兴路","boxing lu"],["五莲路","wulian lu"],["巨峰路","jufeng lu"],["东靖路","dongjing lu"],["五洲大道","wuzhou dadao"],["洲海路","zhouhai lu"],["外高桥保税区南","waigaoqiao baoshuiqu nan"],["航津路","hangjin lu"],["外高桥保税区北","waigaoqiao baoshuiqu bei"],["港城路","gangcheng lu"],["花木路","huamu lu"],["芳华路","fanghua lu"],["锦绣路","jinxiu lu"],["杨高南路","yanggao nanlu"],["云台路","yuntai lu"],["耀华路","yaohua lu"],["长清路","chang qing lu"],["后滩","houtan"],["龙华中路","longhua zhonglu"],["肇嘉浜路","zhaojiabang lu"],["昌平路","changping lu"],["长寿路","changshou lu"],["岚皋路","langao lu"],["新村路","xincun lu"],["大华三路","dahua san lu"],["行知路","xingzhilu"],["大场镇","dachangzhen"],["场中路","changzhong lu"],["上大路","shangda lu"],["南陈路","nanchen lu"],["上海大学","shanghai daxue"],["祁华路","qihua lu"],["顾村公园","gucun gongyuan"],["刘行","liuhang"],["潘广路","panguang lu"],["罗南新村","luonan xincun"],["美兰湖","meilanhu"],["沈杜公路","shendu gonglu"],["联航路","lianhang lu"],["江月路","jiangyue lu"],["浦江镇","pujiangzhen"],["芦恒路","luheng lu"],["凌兆新村","lingzhao xincun"],["杨思","yangsi"],["成山路","cheng shan lu"],["中华艺术宫","zhonghua yishu gong"],["陆家浜路","lujiabang lu"],["老西门","laoximen"],["大世界","dashijie"],["曲阜路","qufu lu"],["中兴路","zhongxing lu"],["西藏北路","xizang beilu"],["曲阳路","quyang lu"],["四平路","siping lu"],["鞍山新村","anshan xincun"],["江浦路","jiangpu lu"],["黄兴路","huangxing lu"],["延吉中路","yanji zhonglu"],["黄兴公园","huangxing gongyuan"],["翔殷路","xiangyin lu"],["嫩江路","nenjiang lu"],["市光路","shiguang lu"],["曹路","caolu"],["民雷路","minlei lu"],["顾唐路","gutang lu"],["金海路","jinhai lu"],["金吉路","jinji lu"],["金桥","jinqiao"],["台儿庄路","taierzhuang lu"],["蓝天路","lantian lu"],["芳甸路","fangdian lu"],["杨高中路","yanggao zhonglu"],["商城路","shangcheng lu"],["小南门","xiaonanmen"],["马当路","madang lu"],["打浦桥","dapuqiao"],["嘉善路","jiashan lu"],["桂林路","guilin lu"],["漕河泾开发区","caohejing kaifaqu"],["合川路","hechuan lu"],["星中路","xingzhong lu"],["七宝","qibao"],["中春路","zhongchun lu"],["九亭","jiuting"],["泗泾","sijing"],["佘山","sheshan"],["洞泾","dongjing"],["松江大学城","songjiang daxuecheng"],["松江新城","songjiang xincheng"],["松江体育中心","songjiang tiyuzhongxin"],["醉白池","zuibaichi"],["上海松江站","shanghai songjiang zhan"],["基隆路","jilong lu"],["高桥","gaoqiao"],["高桥西","gao qiaoxi"],["双江路","shuangjiang lu"],["国帆路","guofan lu"],["新江湾城","xinjiangwancheng"],["殷高东路","yingao donglu"],["三门路","sanmen lu"],["江湾体育场","jiangwan tiyuchang"],["五角场","wujiaochang"],["国权路","guoquan lu"],["同济大学","tongji daxue"],["邮电新村","youdian xincun"],["四川北路","sichuan beilu"],["天潼路","tiantong lu"],["豫园","yuyuan"],["一大会址·新天地","yi dahui zhi xintiandi"],["上海图书馆","shanghai tushuguan"],["交通大学","jiaotong daxue"],["宋园路","songyuan lu"],["伊犁路","yili lu"],["水城路","shuicheng lu"],["龙溪路","longxi lu"],["龙柏新村","longbai xincun"],["紫藤路","ziteng lu"],["航中路","hangzhong lu"],["上海动物园","shanghai dongwuyuan"],["虹桥1号航站楼","hongqiao 1 hao hangzhanlou"],["嘉定北","jiading bei"],["嘉定西","jia dingxi"],["白银路","baiyin lu"],["嘉定新城","jiadingxincheng"],["马陆","malu"],["陈翔公路","chenxiang gonglu"],["南翔","nanxiang"],["桃浦新村","taopu xincun"],["武威路","wuwei lu"],["祁连山路","qilianshan lu"],["李子园","liziyuan"],["上海西站","shanghai xizhan"],["真如","zhenru"],["枫桥路","fengqiao lu"],["隆德路","longde lu"],["上海游泳馆","shanghai youyongguan"],["龙华","longhua"],["云锦路","yunjin lu"],["龙耀路","longyao lu"],["三林","sanlin"],["三林东","san lindong"],["浦三路","pusanlu"],["康恒路","kangheng lu"],["御桥","yuqiao"],["罗山路","luoshan lu"],["秀沿路","xiuyan lu"],["康新公路","kangxin gonglu"],["迪士尼","dishini"],["上海赛车场","shanghai saichechang"],["昌吉东路","changji donglu"],["上海汽车城","shanghai qichecheng"],["安亭","anting"],["兆丰路","zhaofeng lu"],["光明路","guangming lu"],["花桥","huaqiao"],["七莘路","qixin lu"],["虹莘路","hongxin lu"],["顾戴路","gudai lu"],["东兰路","donglan lu"],["虹梅路","hongmei lu"],["虹漕路","hongcao lu"],["桂林公园","guilin gongyuan"],["国际客运中心","guoji keyun zhongxin"],["提篮桥","tilanqiao"],["江浦公园","jiangpu gongyuan"],["宁国路","ningguo lu"],["隆昌路","longchang lu"],["爱国路","aiguo lu"],["复兴岛","fuxingdao"],["东陆路","donglu lu"],["杨高北路","yanggao beilu"],["金京路","jinjing lu"],["申江路","shenjiang lu"],["金运路","jinyun lu"],["金沙江西路","jinshajiang xilu"],["丰庄","fengzhuang"],["祁连山南路","qilianshan nanlu"],["真北路","zhenbeilu"],["大渡河路","daduhe lu"],["武宁路","wuning lu"],["江宁路","jiangning lu"],["自然博物馆","ziran bowuguan"],["淮海中路","huaihai zhonglu"],["世博会博物馆","shibohui bowuguan"],["世博大道","shibo dadao"],["华鹏路","huapeng lu"],["下南路","xianan lu"],["北蔡","beicai"],["陈春路","chenchun lu"],["莲溪路","lianxi lu"],["华夏中路","huaxia zhonglu"],["中科路","zhongke lu"],["学林路","xuelin lu"],["张江路","zhangjiang lu"],["封浜","fengbang"],["乐秀路","lexiu lu"],["临洮路","lintao lu"],["嘉怡路","jiayi lu"],["定边路","dingbian lu"],["真新新村","zhenxinxincun"],["真光路","zhenguang lu"],["铜川路","tongchuan lu"],["中宁路","zhongning lu"],["武定路","wuding lu"],["浦东南路","pudong nanlu"],["源深路","yuanshen lu"],["昌邑路","changyi lu"],["歇浦路","xiepu lu"],["黄杨路","huangyang lu"],["云顺路","yunshun lu"],["浦东足球场","pudong zuqiuchang"],["金粤路","jinyue lu"],["桂桥路","guiqiao lu"],["锦秋路","jinqiu lu"],["丰翔路","fengxiang lu"],["南大路","nandalu"],["祁安路","qian lu"],["古浪路","gulang lu"],["武威东路","wuwei donglu"],["梅岭北路","meiling beilu"],["长风公园","changfeng gongyuan"],["红宝石路","hongbaoshi lu"],["姚虹路","yaohong lu"],["吴中路","wuzhonglu"],["华东理工大学","huadong ligong daxue"],["罗秀路","luoxiu lu"],["朱梅路","zhumei lu"],["景洪路","jinghong lu"],["虹梅南路","hongmei nanlu"],["景西路","jingxi lu"],["曙建路","shujian lu"],["双柏路","shuangbai lu"],["元江路","yuanjiang lu"],["永德路","yongde lu"],["紫竹高新区","zizhu gaoxinqu"],["周浦东","zhou pudong"],["鹤沙航城","hesha hangcheng"],["航头东","hangtou dong"],["新场","xinchang"],["野生动物园","yesheng dongwuyuan"],["惠南","huinan"],["惠南东","huinan dong"],["书院","shuyuan"],["临港大道","lingang dadao"],["滴水湖","dishuihu"],["国家会展中心(17号线)","guojia huizhan zhongxin (17 hao xian)"],["蟠龙路","panlong lu"],["徐盈路","xuying lu"],["徐泾北城","xujing beicheng"],["嘉松中路","jiasong zhonglu"],["赵巷","zhaoxiang"],["汇金路","huijin lu"],["青浦新城","qingpu xincheng"],["漕盈路","caoying lu"],["淀山湖大道","dian shanhu dadao"],["朱家角","zhujiajiao"],["东方绿舟","dongfang lvzhou"],["西岑","xicen"],["康文路","kangwen lu"],["爱辉路","aihui lu"],["长江西路","changjiang xilu"],["通南路","tongnan lu"],["殷高路","yingao lu"],["上海财经大学","shanghai caijing daxue"],["复旦大学","fudandaxue"],["抚顺路","fushun lu"],["平凉路","pingliang lu"],["丹阳路","danyang lu"],["迎春路","yingchun lu"],["芳芯路","fangxin lu"],["北中路","beizhong lu"],["康桥","kangqiao"],["周浦","zhoupu"],["繁荣路","fanrong lu"],["沈梅路","shenmei lu"],["鹤涛路","hetao lu"],["下沙","xiasha"],["航头","hangtou"],["三鲁公路","sanlu gonglu"],["闵瑞路","minrui lu"],["浦航路","puhang lu"],["东城一路","dongcheng yilu"],["汇臻路","huizhen lu"],["三林南","sanlinnan"],["康桥东","kangqiao dong"],["上海国际旅游度假区","shanghai guoji lvyou dujiaqu"]],"l":[["1号线","#E3002A",0,[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27]],["2号线","#86B81C",0,[28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,12,46,47,48,49,50,51,52,53,54,55,56,57]],["3号线","#FCD600",0,[58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,15,74,75,76,77,49,78,79,80,81,82,83,4]],["4号线","#5A2B8D",1,[80,79,78,49,77,76,75,74,15,73,84,85,86,87,88,42,89,90,91,92,93,94,95,96,97,6]],["5号线","#96499A",0,[0,98,99,100,101,102,103,104,105,106,107]],["5号线","#96499A",0,[0,98,99,100,101,102,103,108,109,110,111,112,113,114,115]],["6号线","#F0087D",0,[116,117,118,119,120,121,122,123,124,90,125,42,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141]],["7号线","#EE782E",0,[142,39,143,144,145,122,146,147,148,149,150,96,151,9,47,152,153,75,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168]],["8号线","#01A2E2",0,[169,170,171,172,173,174,116,175,176,147,177,93,178,179,180,12,181,182,183,71,184,185,186,187,188,189,190,191,192,193]],["9号线","#69C7F4",0,[194,195,196,197,198,199,200,201,202,203,42,204,205,178,206,207,208,151,7,80,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223]],["10号线","#C6AFD4",0,[224,141,225,226,227,228,229,230,231,232,233,234,235,185,236,84,237,238,45,239,179,240,10,241,242,79,243,244,245,246,247,248,249]],["10号线","#C6AFD4",0,[224,141,225,226,227,228,229,230,231,232,233,234,235,185,236,84,237,238,45,239,179,240,10,241,242,79,243,244,245,246,250,251,54,55]],["11号线","#871C2A",0,[252,253,254,255,256,257,258,259,260,261,262,263,264,265,76,266,48,242,7,267,268,269,270,116,271,272,273,274,275,276,277,278,279]],["11号线","#871C2A",0,[279,278,277,276,275,274,273,272,271,116,270,269,268,267,7,242,48,266,76,265,264,263,262,261,260,259,258,257,256,255,280,281,282,283,284,285,286]],["12号线","#007A61",0,[287,288,289,290,291,292,293,5,82,268,150,95,208,10,46,14,181,238,294,295,86,296,297,298,299,300,301,134,302,303,304,197]],["13号线","#EB81B9",0,[305,306,307,308,309,310,77,266,311,153,312,14,313,46,314,240,206,315,316,148,176,121,317,318,319,320,321,322,323,324,325]],["14号线","#818530",0,[326,327,328,329,330,331,332,333,264,334,76,311,335,47,11,180,239,44,336,88,337,338,339,130,201,340,341,342,343,344]],["15号线","#DAC17D",0,[164,345,346,347,348,349,350,263,333,351,310,352,50,353,354,355,209,293,4,356,357,358,359,360,361,362,363,364,365,366]],["16号线","#98D1C0",0,[39,322,276,367,368,369,370,371,372,373,374,375,376]],["17号线","#B85A4E",0,[55,377,378,379,380,381,382,383,384,385,386,387,388,389]],["18号线","#D0970A",0,[390,23,391,392,393,66,394,395,396,234,397,187,296,398,399,338,127,203,400,39,401,402,321,275,403,404,405,406,407,408,409]],["磁浮线","#008187",0,[28,39]],["浦江线","#B5B5B6",0,[169,410,411,412,413,414]],["市域机场线","#99ADAC",0,[54,214,359,415,416,417,28]]],"src":"Amap data via chaoking320/shanghai-metro-fare-2026 (MIT)"}</script>
+<script>
+{
+const P = JSON.parse(document.getElementById('phrases').textContent);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I = {
+ mic:'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z',
+ stop:'M6 6h12v12H6z',
+ vol:'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06A9 9 0 0 0 14 3.23z',
+ swap:'M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z',
+ send:'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
+ full:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+ star:'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+ staro:'M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z',
+ trash:'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+ back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+ gear:'M19.14 12.94a7 7 0 0 0 0-1.88l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54a7.4 7.4 0 0 0-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58a7 7 0 0 0 0 1.88l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54a7.4 7.4 0 0 0 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z',
+ cam:'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z',
+ img:'M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+ tr:'M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z',
+ exp:'M12 10.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19z',
+ sch:'M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z',
+ bag:'M9.5 18H8V9h1.5v9zm3.25 0h-1.5V9h1.5v9zM16 18h-1.5V9H16v9zm1-12h-2V3a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2 1 1 0 0 0 2 0h6a1 1 0 0 0 2 0 2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM10.5 3.5h3V6h-3V3.5z',
+ plus:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+ edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+ check:'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+ close:'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+ flip:'M16.48 2.52A9.98 9.98 0 0 1 22.45 11h1.5C23.44 4.84 18.29 0 12 0l-.66.03 3.81 3.81 1.33-1.32zm-6.25-.77a1.49 1.49 0 0 0-2.12 0L1.75 8.11a1.49 1.49 0 0 0 0 2.12l12.02 12.02c.59.59 1.54.59 2.12 0l6.36-6.36c.59-.59.59-1.54 0-2.12L10.23 1.75zm4.6 19.44L2.81 9.17l6.36-6.36 12.02 12.02-6.36 6.36zm-7.31.29A10.49 10.49 0 0 1 1.55 13H.05C.56 19.16 5.71 24 12 24l.66-.03-3.81-3.81-1.33 1.32z',
+ taxi:'M18.92 6.01A1.5 1.5 0 0 0 17.5 5H15V3H9v2H6.5c-.66 0-1.21.42-1.42 1.01L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8l-2.08-5.99zM6.5 16a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm11 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM5 11l1.5-4.5h11L19 11H5z',
+ search:'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16a6.47 6.47 0 0 0 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z',
+ bulb:'M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9v1zm3-19a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z',
+ ear:'M17 20c-.29 0-.56-.06-.76-.15-.71-.37-1.21-.88-1.71-2.38-.51-1.56-1.47-2.29-2.39-3-.79-.61-1.61-1.24-2.32-2.53C9.29 10.98 9 9.93 9 9c0-2.8 2.2-5 5-5s5 2.2 5 5h2c0-3.93-3.07-7-7-7S7 5.07 7 9c0 1.26.38 2.65 1.07 3.9.91 1.65 1.98 2.48 2.85 3.15.81.62 1.39 1.07 1.71 2.05.6 1.82 1.37 2.84 2.73 3.55A3.99 3.99 0 0 0 21 18h-2c0 1.1-.9 2-2 2z',
+ talk:'M9 13c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zm7.76-9.64l-1.68 1.69c.84 1.18.84 2.71 0 3.89l1.68 1.69c2.02-2.02 2.02-5.07 0-7.27zM20.07 2l-1.63 1.63c2.77 3.02 2.77 7.56 0 10.74L20.07 16c3.9-3.89 3.91-9.95 0-14z',
+ play:'M8 5v14l11-7z', shuf:'M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z',
+ redo:'M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z',
+};
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const L = { vi:{flag:'🇻🇳',vi:'Tiếng Việt',en:'Vietnamese',nat:'Tiếng Việt',name:'Vietnamese'}, en:{flag:'🇬🇧',vi:'Tiếng Anh',en:'English',nat:'English',name:'English'}, zh:{flag:'🇨🇳',vi:'Tiếng Trung',en:'Chinese',nat:'中文',name:'Simplified Chinese'} };
+const TTSLANG = {vi:'vi-VN', en:'en-US', zh:'zh-CN'};
+
+// ---------- state ----------
+const DEF_TRIP = {id:'shanghai-2026', name:'Thượng Hải 2026', city:'Shanghai 上海', dates:'23/12 – 28/12/2026',
+  hotel:"Jinjiang Inn – People's Square, East Huaihai Rd", hotelZh:'', phone:'', members:'Trí, Đức, Xuân Linh, Phương Anh, Khánh Ly, Nam',
+  emergency:'Cảnh sát 110 · Cứu thương 120 · Cứu hỏa 119', notes:'25/12 Tô Châu (苏州) · 26/12 Hàng Châu (杭州)\nBay về 9C7557 PVG 09:10 ngày 28/12'};
+const S = {tab:'tr', my:'vi', other:'zh', auto:true, turns:[], trips:[], words:[], active:DEF_TRIP.id, cat:null, q:'', filter:'all', page:null, edit:null, review:null, lines:[], photo:null, pstatus:'', pmode:'read', mfrom:'', mto:'', mblob:null, mprev:null, mres:null, mstatus:'', busy:false, err:'', live:'', listening:null};
+const LS = 'ddl-v1';
+try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); for (const k of ['my','auto','active','trips','words']) if (o[k] !== undefined) S[k] = o[k]; } catch (e) {}
+const persistLocal = () => { try { localStorage.setItem(LS, JSON.stringify({my:S.my, auto:S.auto, active:S.active, trips:S.trips, words:S.words})); } catch (e) {} };
+const t = (vi, en) => S.my === 'en' ? en : vi;
+const trips = () => { const m = new Map([[DEF_TRIP.id, DEF_TRIP]]); for (const x of S.trips) m.set(x.id, x); return [...m.values()].filter(x => !x.deleted); };
+const trip = () => trips().find(x => x.id === S.active) || trips()[0];
+const myWords = () => S.words.filter(w => w.trip === trip().id).sort((a, b) => b.added - a.added);
+
+// ---------- standalone services (no Claude) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+const dict = SR ? {} : null;
+function startRec(lang) {
+  rec = new SR(); rec.lang = TTSLANG[lang]; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  rec.onresult = e => { let fin = '', tmp = ''; for (const r of e.results) (r.isFinal ? (fin += r[0].transcript) : (tmp += r[0].transcript)); S.heard = fin; S.live = (fin + ' ' + tmp).trim(); liveUpd(); };
+  rec.onerror = e => { S.err = e.error === 'network' ? t('Nhận giọng nói cần mạng tới Google (bị chặn ở Trung Quốc nếu không có VPN/roaming). Hãy gõ chữ.', 'Voice input needs Google (blocked in China without VPN/roaming). Please type.') : e.error === 'not-allowed' ? t('Cần cho phép micro.', 'Allow the microphone.') : e.error === 'no-speech' ? t('Không nghe thấy gì, thử lại.', 'Heard nothing, try again.') : t('Lỗi micro: ', 'Mic error: ') + e.error; };
+  rec.onend = () => { const l = S.listening, txt = (S.heard || S.live || '').trim(); S.listening = null; S.live = ''; render(); if (txt && l) handle(txt, l, true); };
+  rec.start();
+}
+let pyLib = null;
+const pinyinOf = s => { try { return pyLib ? pyLib.pinyin(s, {toneType: 'symbol', nonZh: 'consecutive'}) : ''; } catch (e) { return ''; } };
+const lib = (src, name) => new Promise((res, rej) => { if (window[name]) return res(window[name]); const sc = document.createElement('script'); sc.src = src; sc.onload = () => res(window[name]); sc.onerror = rej; document.head.appendChild(sc); });
+lib('https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js', 'pinyinPro').then(x => { pyLib = x; }).catch(() => {});
+const saveWord = w => { const i = S.words.findIndex(x => x.id === w.id); if (i >= 0) S.words[i] = w; else S.words.unshift(w); persistLocal(); };
+const delWord = id => { S.words = S.words.filter(x => x.id !== id); persistLocal(); };
+const saveTrip = x => { const i = S.trips.findIndex(y => y.id === x.id); if (i >= 0) S.trips[i] = x; else S.trips.push(x); persistLocal(); };
+const GL = {vi: 'vi', en: 'en', zh: 'zh-CN'}, ML = {vi: 'vi-VN', en: 'en-GB', zh: 'zh-CN'};
+let preferMM = false;
+async function getJSON(url, ms) { const c = new AbortController(), tm = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, {signal: c.signal}); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(tm); } }
+async function google(q, f, to) { const j = await getJSON(`https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=${GL[f]}&tl=${GL[to]}&q=${encodeURIComponent(q)}`, 4500); return j[0].map(x => x[0] || '').join(''); }
+async function mymemory(q, f, to) { const j = await getJSON(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q.slice(0, 480))}&langpair=${ML[f]}|${ML[to]}`, 9000); if (j.responseStatus != 200 || /MYMEMORY WARNING/i.test(j.responseData?.translatedText)) throw 0; const d = document.createElement('textarea'); d.innerHTML = j.responseData.translatedText; return d.value; }
+async function machine(q, f, to) { const E = preferMM ? [['MyMemory', mymemory], ['Google', google]] : [['Google', google], ['MyMemory', mymemory]]; for (const [n, fn] of E) { try { const r = (await fn(q, f, to)).trim(); if (r) { preferMM = n === 'MyMemory'; return {text: r, eng: n}; } } catch (e) {} } throw {code: 'net'}; }
+
+// ---------- speech ----------
+let voices = [];
+const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+function speak(text, lang, slow) {
+  text = String(text || '').replace(/…/g, '').trim(); if (!text) return;
+  const tag = TTSLANG[lang], v = voices.find(v => v.lang?.replace('_', '-').toLowerCase().startsWith(tag.slice(0, 2)) && (lang !== 'zh' || /CN|Hans|cmn/i.test(v.lang + v.name))) || voices.find(v => v.lang?.toLowerCase().startsWith(tag.slice(0, 2)));
+  if (v && window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = slow ? .6 : .9; speechSynthesis.speak(u); return; }
+  toast(t('Máy chưa có giọng đọc cho ngôn ngữ này (cài giọng trong Cài đặt > Chuyển văn bản thành giọng nói)', 'No voice for this language on this device (install one in text-to-speech settings)'));
+}
+const hasHan = s => /[\u3400-\u9fff]/.test(s);
+const detect = (txt, fallback) => hasHan(txt) ? 'zh' : (fallback === 'zh' ? (S.my) : fallback);
+
+// ---------- translation ----------
+const norm = s => s.toLowerCase().trim().replace(/[?？!！.。\s]+$/, '');
+const allPh = P.flatMap(c => [...c.p, ...c.r]);
+const idx = {}; for (const p of allPh) if (!p[3].includes('…')) { idx['vi:' + norm(p[1])] ??= p; idx['en:' + norm(p[2])] ??= p; idx['zh:' + norm(p[3])] ??= p; }
+const col = {vi:1, en:2, zh:3};
+async function translate(text, from, to) {
+  const hit = idx[from + ':' + norm(text)];
+  if (hit) return {text: hit[col[to]], py: hit[4], eng: t('sổ tay', 'phrasebook')};
+  const r = await machine(text, from, to);
+  return {text: r.text, py: pinyinOf(from === 'zh' ? text : to === 'zh' ? r.text : ''), eng: r.eng};
+}
+async function handle(text, from, spoken) {
+  const to = from === S.my ? S.other : S.my;
+  if (from !== S.my && from !== S.other) return;
+  S.busy = true; S.err = ''; render();
+  try {
+    const r = await translate(text, from, to);
+    S.turns.push({id: Date.now() + Math.random(), src: text, from, dst: r.text, to, py: r.py, spoken, mine: from === S.my, eng: r.eng});
+    if (S.auto) speak(r.text, to);
+  } catch (e) {
+    S.err = t('Không dịch được, kiểm tra kết nối mạng. Mục Du lịch vẫn dùng được khi không có mạng.', 'Could not translate, check your connection. The Travel tab works offline.');
+  }
+  S.busy = false; render();
+  const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight;
+}
+
+// ---------- helpers ----------
+let tt;
+const toast = m => { const el = $('#toast'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1800); };
+const saved = zh => S.words.some(w => w.zh === zh && w.trip === trip().id);
+function addWord(zh, meaning, src, py) {
+  zh = String(zh || '').trim(); if (!zh || saved(zh)) return false;
+  saveWord({id: 'w' + Date.now() + Math.random().toString(36).slice(2, 6), zh, py: py || '', meaning: meaning || '', src, trip: trip().id, added: Date.now(), box: 0, due: 0});
+  toast(t('Đã lưu vào Học từ ⭐', 'Saved to Learn ⭐')); return true;
+}
+const SHOW = [];
+const reg = o => (SHOW.push(o), SHOW.length - 1);
+const starBtn = (zh, meaning, src, py) => `<button class="ib" data-save="${reg({zh, meaning, src, py})}" aria-label="${t('Lưu để học', 'Save')}" style="${saved(zh) ? 'color:var(--gold)' : 'color:var(--muted)'}">${ic(saved(zh) ? 'star' : 'staro')}</button>`;
+const spkBtn = (text, lang, slow) => `<button class="ib${slow ? ' slow' : ''}" data-spk="${reg({text, lang, slow})}" aria-label="${slow ? t('Đọc chậm', 'Slow') : t('Đọc', 'Speak')}">${slow ? '0.6×' : ic('vol')}</button>`;
+const fullBtn = (zh, mine, py) => `<button class="ib" data-full="${reg({zh, mine, py})}" aria-label="${t('Phóng to', 'Show')}">${ic('full')}</button>`;
+
+// ---------- views ----------
+function vTranslate() {
+  const opts = sel => Object.keys(L).map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${L[k].flag} ${L[k][S.my === 'en' ? 'en' : 'vi']}</option>`).join('');
+  const turns = S.turns.map(x => {
+    const zh = x.to === 'zh' ? x.dst : x.from === 'zh' ? x.src : '';
+    const meaning = x.to === 'zh' ? x.src : x.dst;
+    return `<div class="b${x.mine ? ' me' : ''}"><div class="src">${x.spoken ? '🎤' : '⌨️'} ${esc(x.src)}</div>${x.from === 'zh' && x.py ? `<div class="py">${esc(x.py)}</div>` : ''}
+      <div class="dst">${esc(x.dst)}</div>${x.to === 'zh' && x.py ? `<div class="py">${esc(x.py)}</div>` : ''}
+      <div class="acts">${spkBtn(x.dst, x.to)}${zh ? spkBtn(zh, 'zh', 1) + fullBtn(zh, meaning, x.py) + starBtn(zh, meaning, x.mine ? (x.spoken ? 'spoke' : 'typed') : 'heard', x.py) : ''}<small style="margin-left:auto;opacity:.6;font-size:10px">${esc(x.eng)}</small></div></div>`;
+  }).join('');
+  const empty = `<div class="empty"><div class="big">${ic('tr')}</div><b>${t('Bắt đầu trò chuyện', 'Start a conversation')}</b>
+    ${t('Nút đỏ: khi <strong>bạn</strong> nói. Nút xanh: khi <strong>họ</strong> nói.<br>Hoặc gõ chữ ở ô bên dưới.', 'Red mic when <strong>you</strong> speak, blue mic when <strong>they</strong> speak.<br>Or type below.')}</div>`;
+  const mic = (lang, label, color) => `<button class="mic${S.listening === lang ? ' on' : ''}" data-mic="${lang}" ${dict ? '' : 'disabled style="opacity:.4"'}><span class="o" style="background:${color}">${ic(S.listening === lang ? 'stop' : 'mic')}</span><span style="color:${color}">${S.listening === lang ? t('Chạm để dừng', 'Tap to stop') : label}</span><span>${L[lang].flag} ${L[lang].nat}</span></button>`;
+  return `<div id="tr">
+   <div class="card langs"><select id="lmy" aria-label="${t('Ngôn ngữ của tôi', 'My language')}">${opts(S.my === S.other ? 'vi' : S.my)}</select><button class="ib swap" id="swap" aria-label="${t('Đổi chiều', 'Swap')}">${ic('swap')}</button><select id="lot" aria-label="${t('Ngôn ngữ của họ', 'Their language')}">${opts(S.other)}</select></div>
+   <div id="chat">${S.turns.length ? turns : (S.busy ? '' : empty)}${S.busy ? `<div class="muted"><span class="spin"></span> ${t('Đang dịch…', 'Translating…')}</div>` : ''}</div>
+   ${S.err ? `<div class="err" id="err">${esc(S.err)}</div>` : ''}
+   <div class="dock"><div id="live" ${S.listening ? '' : 'hidden'}>${esc(S.live || t('Đang nghe… hãy nói', 'Listening… speak now'))}</div>
+    <form class="field" id="tf" style="background:var(--soft);box-shadow:none"><button type="button" id="tflag" style="font-size:20px" aria-label="${t('Đổi ngôn ngữ gõ', 'Switch typing language')}">${L[S.typeOther ? S.other : S.my].flag}</button><input id="tin" placeholder="${t('Gõ bằng ', 'Type in ') + L[S.typeOther ? S.other : S.my][S.my === 'en' ? 'en' : 'vi']}" autocomplete="off" enterkeyhint="send"><button class="ib" style="background:var(--red);color:#fff" aria-label="${t('Dịch', 'Translate')}">${ic('send')}</button></form>
+    <div class="mics">${mic(S.my, t('Tôi nói', 'I speak'), 'var(--red)')}${mic(S.other, t('Họ nói', 'They speak'), 'var(--blue)')}</div>
+    ${dict ? '' : `<div class="muted" style="text-align:center;font-size:12px;margin-top:6px">${t('Trình duyệt này không hỗ trợ micro. Hãy mở bằng Chrome, hoặc gõ chữ.', 'This browser has no voice input. Open in Chrome, or type.')}</div>`}
+   </div></div>`;
+}
+function phraseCard(p, tint) {
+  const mine = S.my === 'en' ? p[2] : p[1];
+  return `<div class="card phr" role="button" tabindex="0" data-spk="${reg({text: p[3], lang: 'zh'})}"><span class="badge" style="background:${tint}">${p[0]}</span><span class="t"><span class="muted" style="font-size:14px;display:block">${esc(mine)}</span><span class="zh" style="display:block">${esc(p[3])}</span><span class="py">${esc(p[4])}</span></span><span class="side">${fullBtn(p[3], mine, p[4])}${starBtn(p[3], mine, 'phrase', p[4])}</span></div>`;
+}
+function vTravel() {
+  const c = P.find(x => x.id === S.cat);
+  if (c) {
+    return `<div class="sub" style="background:linear-gradient(120deg,${c.c},color-mix(in srgb,${c.c},#000 12%))"><button class="ib" data-cat="" aria-label="${t('Quay lại', 'Back')}">${ic('back')}</button><div style="flex:1"><b>${esc(S.my === 'en' ? c.en : c.vi)}</b><small>${c.p.length} ${t('câu nói', 'to say')} · ${c.r.length} ${t('câu nghe', 'to hear')}</small></div><span style="font-size:44px">${c.e}</span></div>
+     <div class="tip">${ic('bulb')}<span>${esc(S.my === 'en' ? c.ten : c.tvi)}</span></div>
+     <h2>${ic('talk')} ${t('Bạn nói · chạm để nghe', 'You say · tap to hear')}</h2>${c.p.map(p => phraseCard(p, c.c + '80')).join('')}
+     <h2>${ic('ear')} ${t('Bạn có thể nghe họ nói', 'What you may hear back')}</h2>${c.r.map(p => phraseCard(p, '#dce9ff')).join('')}`;
+  }
+  const tr = trip(), q = norm(S.q);
+  let body;
+  if (q.length >= 2) {
+    const f = allPh.filter(p => p[1].toLowerCase().includes(q) || p[2].toLowerCase().includes(q) || p[3].includes(q) || p[4].replace(/ /g, '').includes(q.replace(/ /g, '')));
+    const seen = new Set();
+    body = f.filter(p => !seen.has(p[3]) && seen.add(p[3])).map(p => phraseCard(p, '#ffe9dc')).join('') || `<p class="muted" style="text-align:center">${t('Không có trong sổ tay. Hãy dùng tab Dịch.', 'Not in the phrasebook. Try Translate.')}</p>`;
+  } else {
+    body = `<h2>${ic('exp')} ${t('Chọn tình huống', 'Pick a situation')}</h2><div class="grid">${P.map(c => `<button class="cat" data-cat="${c.id}" style="background:linear-gradient(135deg,${c.c},color-mix(in srgb,${c.c},#000 12%))"><span class="w" aria-hidden="true">${c.e}</span><span class="e">${c.e}</span><b>${esc(S.my === 'en' ? c.en : c.vi)}</b><small>${c.p.length + c.r.length} ${t('câu', 'phrases')}</small></button>`).join('')}</div>`;
+  }
+  const zh = tr.hotelZh || tr.hotel;
+  return `${tr.hotel || tr.hotelZh ? `<button class="hotel" data-full="${reg({zh: '请带我去：\n' + zh, mine: t('Làm ơn đưa tôi đến: ', 'Please take me to: ') + tr.hotel, py: 'qǐng dài wǒ qù'})}"><span class="ic">${ic('taxi')}</span><span style="flex:1"><b style="font-size:17px;display:block">${t('Về khách sạn', 'Back to the hotel')}</b><span style="font-size:13px;opacity:.92">${esc(zh)}</span>${tr.hotelZh ? '' : `<span style="display:block;font-size:12px;color:#ffe082">⚠ ${t('Thêm địa chỉ tiếng Trung trong Chuyến đi', 'Add the Chinese address in Trips')}</span>`}</span><span class="go">${t('Đưa tài xế', 'Show driver')}</span></button>` : ''}
+   <div class="field" style="margin-top:12px">${ic('search')}<input id="q" value="${esc(S.q)}" placeholder="${t('Tìm câu: nhà vệ sinh, 多少钱, taxi…', 'Search: toilet, 多少钱, taxi…')}" autocomplete="off"></div>${body}`;
+}
+function vMetro() {
+  const det = S.mdet || [];
+  return `<div class="card" style="padding:16px"><b style="font-size:17px">🚇 ${t('Tìm đường tàu điện ngầm Thượng Hải', 'Shanghai metro route')}</b>
+   <p class="muted" style="margin:4px 0 0;font-size:14px">${t('Gõ tên ga hoặc địa điểm (tiếng Việt, Anh, Trung hay pinyin đều được), hoặc chụp biển tên ga / sơ đồ để app tự đọc tên ga.', 'Type a station or place (any language or pinyin), or snap a station sign / map and the app reads the station names.')}</p>
+   <form class="mform" id="mf"><div class="field" style="box-shadow:none;background:var(--soft)">🟢<input id="mfrom" value="${esc(S.mfrom)}" placeholder="${t('Ga đi, vd: 人民广场 / renmin guangchang', 'From, e.g. 人民广场')}" autocomplete="off"></div>
+   <div class="field" style="box-shadow:none;background:var(--soft)">🔴<input id="mto" value="${esc(S.mto)}" placeholder="${t('Muốn đến, vd: Dự Viên, Bund, sân bay Phố Đông', 'To, e.g. Yu Garden, the Bund, Pudong Airport')}" autocomplete="off"></div>
+   <div class="shoot" style="margin-top:0"><label class="card" style="height:64px;flex-direction:row;gap:8px">${ic('cam')}${t('Chụp biển ga', 'Snap a sign')}<input type="file" accept="image/*" capture="environment" data-metro></label><label class="card" style="height:64px;flex-direction:row;gap:8px">${ic('img')}${t('Thư viện', 'Gallery')}<input type="file" accept="image/*" data-metro></label></div>
+   ${S.mprev ? `<img id="pimg" src="${S.mprev}" alt="" style="margin-top:0;max-height:180px">` : ''}
+   ${det.length ? `<div class="muted" style="font-size:13px">${t('Ga đọc được trong ảnh — chạm để điền:', 'Stations found in the photo — tap to fill:')}</div><div class="pills" style="flex-wrap:wrap">${det.slice(0, 16).map(i => `<button type="button" class="pill" data-st="${i}">${esc(SN(i))}</button>`).join('')}</div>` : ''}
+   <button class="btn" style="min-height:54px">${ic('exp')} ${t('Chỉ đường', 'Show route')}</button></form></div>
+   ${S.mstatus ? `<p class="muted" style="text-align:center">${S.mstatus.endsWith('…') ? '<span class="spin"></span> ' : ''}${esc(S.mstatus)}</p>` : ''}
+   ${S.mres ? S.mres : ''}`;
+}
+function vPhoto() {
+  const modes = `<div class="pills"><button class="pill" data-pmode="read" aria-pressed="${S.pmode === 'read'}">📄 ${t('Đọc chữ', 'Read text')}</button><button class="pill" data-pmode="metro" aria-pressed="${S.pmode === 'metro'}">🚇 ${t('Đi metro', 'Metro')}</button></div>`;
+  if (S.pmode === 'metro') return modes + vMetro();
+  return modes + vPhotoRead();
+}
+function vPhotoRead() {
+  const lines = S.lines.map(l => `<div class="card line"><div style="flex:1"><div class="zh" style="font-size:21px">${esc(l.text)}</div>${l.pinyin ? `<div class="py">${esc(l.pinyin)}</div>` : ''}<div class="tr">${esc(l.meaning)}</div>${l.note ? `<div class="muted" style="font-size:13px">${esc(l.note)}</div>` : ''}</div>${hasHan(l.text) ? `<div class="side">${spkBtn(l.text, 'zh')}${starBtn(l.text, l.meaning, 'photo', l.pinyin)}</div>` : ''}</div>`).join('');
+  return `${S.photo ? '' : `<div class="card" style="padding:24px;text-align:center"><div class="empty" style="padding:0"><div class="big">${ic('cam')}</div><b>${t('Đọc chữ trong ảnh', 'Read text in a photo')}</b></div><p class="muted" style="margin:0">${t('Chụp thực đơn, biển báo, nhãn hàng… App đọc chữ ngay trong trình duyệt, dịch từng dòng và cho bạn lưu từ mới.', 'Snap a menu, sign or label. Text is read in your browser, translated line by line, and you can save new words.')}</p></div>`}
+   <div class="shoot"><label style="background:var(--red);color:#fff">${ic('cam')}${t('Chụp ảnh', 'Take photo')}<input type="file" accept="image/*" capture="environment" data-photo></label><label class="card">${ic('img')}${t('Chọn từ thư viện', 'From gallery')}<input type="file" accept="image/*" data-photo></label></div>
+   ${S.photo ? `<img id="pimg" src="${S.photo}" alt="">` : ''}
+   ${S.pstatus ? `<p class="muted" style="text-align:center">${S.pstatus.endsWith('…') ? '<span class="spin"></span> ' : ''}${esc(S.pstatus)}</p>` : ''}
+   ${S.lines.length ? `<h2>${ic('tr')} ${t('Tìm thấy ' + S.lines.length + ' dòng', 'Found ' + S.lines.length + ' lines')}</h2>` + lines : ''}`;
+}
+const srcIcon = s => ({heard: '👂', spoke: '🗣️', photo: '📷', phrase: '📖'}[s] || '⌨️');
+function vLearn() {
+  if (S.review) return vReview();
+  const w = myWords(), now = Date.now(), due = w.filter(x => (x.due || 0) <= now), shown = S.filter === 'all' ? w : w.filter(x => x.src === S.filter);
+  const F = [['all', t('Tất cả', 'All')], ['heard', '👂 ' + t('Đã nghe', 'Heard')], ['spoke', '🗣️ ' + t('Đã nói', 'Spoke')], ['photo', '📷 ' + t('Ảnh', 'Photo')], ['phrase', '📖 ' + t('Sổ tay', 'Phrasebook')], ['typed', '⌨️ ' + t('Đã gõ', 'Typed')]];
+  return `<div class="hero"><div style="font-size:13px;opacity:.85">${t('Từ vựng của chuyến đi', 'Your trip vocabulary')}</div><div style="font-size:20px;font-weight:700">${esc(trip().name)}</div>
+   <div class="stats"><div><b>${w.length}</b>${t('Đã lưu', 'Saved')}</div><div><b>${due.length}</b>${t('Cần ôn', 'Due')}</div><div><b>${w.filter(x => x.box >= 3).length}</b>${t('Đã thuộc', 'Mastered')}</div></div>
+   <div class="row"><button class="btn" data-rev="due" ${due.length ? '' : 'disabled'}>${ic('play')} ${t('Ôn tập', 'Review')}</button><button class="btn ghost" data-rev="all" ${w.length ? '' : 'disabled'}>${ic('shuf')} ${t('Ôn tất cả', 'All cards')}</button></div></div>
+   <form class="field" id="addf" style="margin-top:12px">${ic('edit')}<input id="addw" placeholder="${t('Thêm từ bằng tiếng Việt, Anh hoặc Trung', 'Add a word in any language')}" autocomplete="off"><button class="ib" style="background:var(--red);color:#fff" aria-label="${t('Thêm', 'Add')}">${S.adding ? '<span class="spin" style="border-color:#fff6;border-top-color:#fff"></span>' : ic('plus')}</button></form>
+   <div class="pills" style="margin-top:12px">${F.map(([k, l]) => `<button class="pill" data-filter="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}</div>
+   ${shown.length ? shown.map(x => `<div class="card word" role="button" tabindex="0" data-spk="${reg({text: x.zh, lang: 'zh'})}"><span class="badge" style="background:var(--soft);width:46px;height:46px;font-size:22px">${srcIcon(x.src)}</span><span style="flex:1"><span class="zh" style="display:block;font-size:22px">${esc(x.zh)}</span><span class="py">${esc(x.py)}</span><span class="muted" style="display:block;font-size:14px">${esc(x.meaning)}</span><span class="lv">${[0, 1, 2, 3, 4].map(k => `<i class="${k < x.box ? 'on' : ''}"></i>`).join('')}</span></span><button class="ib" data-del="${esc(x.id)}" aria-label="${t('Xóa', 'Delete')}" style="color:var(--muted);width:36px;height:36px;font-size:18px">${ic('trash')}</button></div>`).join('')
+    : `<p class="muted" style="text-align:center;padding:24px">${t('Chưa có từ nào. Bấm ☆ ở tab Dịch, Du lịch hoặc Ảnh để lưu từ bạn nghe, nói hay chụp được.', 'No words yet. Tap ☆ on Translate, Travel or Photo to save what you heard, said or photographed.')}</p>`}`;
+}
+function vReview() {
+  const R = S.review, n = R.list.length;
+  const head = `<div class="sub" style="background:var(--hdr);color:#fff"><button class="ib" data-endrev aria-label="${t('Thoát', 'Exit')}" style="background:#ffffff33;color:#fff">${ic('back')}</button><div><b>${t('Ôn tập', 'Review')}</b><small>${Math.min(R.i + 1, n)} / ${n}</small></div></div><div class="bar" style="margin:-12px -12px 12px"><i style="width:${R.i / n * 100}%"></i></div>`;
+  if (R.i >= n) return head + `<div style="text-align:center;padding:40px 10px"><div style="font-size:72px">🎉</div><div style="font-size:26px;font-weight:700">${t('Hoàn thành!', 'All done!')}</div><p class="muted">${t(`Bạn nhớ ${R.right} / ${n} từ`, `You remembered ${R.right} of ${n}`)}</p><button class="btn" data-endrev>${t('Quay lại', 'Back')}</button></div>`;
+  const w = R.list[R.i];
+  return head + `<div style="display:flex;flex-direction:column;min-height:calc(100% - 90px)">
+   <div class="pills" style="justify-content:center"><button class="pill" data-dir="0" aria-pressed="${!R.rev}">中 → ${t('Nghĩa', 'Meaning')}</button><button class="pill" data-dir="1" aria-pressed="${!!R.rev}">${t('Nghĩa', 'Meaning')} → 中</button></div>
+   <div class="fc"><div class="in${R.show ? ' flip' : ''}" id="card" role="button" tabindex="0">
+    <div class="face">${R.rev ? `<div style="font-size:28px">${esc(w.meaning)}</div>` : `<div class="huge">${esc(w.zh)}</div>`}<p class="muted" style="margin-top:28px">${t('Chạm để lật thẻ', 'Tap to flip')}</p></div>
+    <div class="face back"><div class="huge">${esc(w.zh)}</div><div class="py" style="font-size:22px;margin-top:10px">${esc(w.py)}</div><div class="muted" style="font-size:20px">${esc(w.meaning)}</div></div>
+   </div></div>
+   <div class="row" style="justify-content:center;margin-bottom:12px">${spkBtn(w.zh, 'zh')}${spkBtn(w.zh, 'zh', 1)}</div>
+   <div class="row"><button class="btn" style="flex:1;background:#ef6c00;min-height:60px" data-grade="0">${ic('redo')} ${t('Chưa nhớ', 'Again')}</button><button class="btn" style="flex:1;background:#2e7d32;min-height:60px" data-grade="1">${ic('check')} ${t('Đã nhớ', 'Got it')}</button></div></div>`;
+}
+function vTrips() {
+  return `<header><button class="ib" data-go="" aria-label="${t('Quay lại', 'Back')}">${ic('back')}</button><div><h1 style="font-size:20px">${t('Chuyến đi của tôi', 'My trips')}</h1><div style="font-size:13px;opacity:.85">${t('Chạm để chọn chuyến đang đi', 'Tap a trip to make it active')}</div></div></header>
+   <main>${trips().map(x => { const on = x.id === trip().id, n = S.words.filter(w => w.trip === x.id).length;
+     return `<div class="card trip${on ? ' on' : ''}"><div class="top"><button style="flex:1;text-align:left;display:flex;gap:10px;align-items:center" data-trip="${esc(x.id)}"><span style="font-size:20px">${on ? '✅' : '⚪'}</span><span><b style="font-size:18px;display:block">${esc(x.name || t('(chưa đặt tên)', '(no name)'))}</b><span style="font-size:13px;opacity:.85">${esc([x.city, x.dates].filter(Boolean).join(' · '))}</span></span></button><button class="ib" data-edit="${esc(x.id)}" aria-label="${t('Sửa', 'Edit')}">${ic('edit')}</button></div>
+     ${on ? `<div class="info">${[['🏨', x.hotel], ['📍', x.hotelZh || t('Chưa có địa chỉ tiếng Trung, bấm ✎ để thêm', 'No Chinese address yet, tap ✎ to add')], ['☎️', x.phone], ['👥', x.members], ['🆘', x.emergency], ['📝', x.notes]].filter(r => r[1]).map(r => `<div><i>${r[0]}</i><span style="white-space:pre-line">${esc(r[1])}</span></div>`).join('')}</div>` : ''}
+     <div class="muted" style="font-size:12px;padding:4px 14px 12px">📚 ${n} ${t('từ đã lưu', 'saved words')}</div></div>`; }).join('')}
+   <button class="btn" style="width:100%;min-height:56px" data-edit="new">${ic('plus')} ${t('Thêm chuyến đi mới', 'New trip')}</button></main>`;
+}
+function vEdit() {
+  const x = S.edit, F = [['name', t('Tên chuyến đi', 'Trip name')], ['city', t('Thành phố / quốc gia', 'City / country')], ['dates', t('Ngày đi – ngày về', 'Dates')], ['hotel', t('Tên khách sạn', 'Hotel name')], ['hotelZh', t('Tên + địa chỉ tiếng Trung (cho taxi) — sao chép từ email Agoda/Trip.com hoặc Amap', 'Name + address in Chinese (for taxis), copied from your booking or Amap'), 1], ['phone', t('SĐT khách sạn', 'Hotel phone')], ['members', t('Thành viên', 'Members'), 1], ['emergency', t('Liên hệ khẩn cấp', 'Emergency contacts'), 1], ['notes', t('Ghi chú, lịch trình', 'Notes, plan'), 1]];
+  return `<header><button class="ib" data-go="trips" aria-label="${t('Quay lại', 'Back')}">${ic('back')}</button><h1 style="font-size:20px">${x.isNew ? t('Chuyến đi mới', 'New trip') : t('Sửa chuyến đi', 'Edit trip')}</h1></header>
+   <main><form class="form" id="ef">${F.map(([k, l, m]) => `<label for="e_${k}">${l}</label>${m ? `<textarea id="e_${k}" rows="3">${esc(x[k])}</textarea>` : `<input id="e_${k}" value="${esc(x[k])}">`}`).join('')}
+   <button class="btn" style="width:100%;min-height:56px;margin-top:18px">💾 ${t('Lưu', 'Save')}</button>
+   ${!x.isNew && trips().length > 1 ? `<button type="button" class="btn alt" style="width:100%;margin-top:10px;color:var(--red)" data-deltrip>${ic('trash')} ${t('Xóa chuyến đi này', 'Delete this trip')}</button>` : ''}</form></main>`;
+}
+function vSettings() {
+  return `<header><button class="ib" data-go="" aria-label="${t('Quay lại', 'Back')}">${ic('back')}</button><h1 style="font-size:20px">${t('Cài đặt', 'Settings')}</h1></header>
+   <main><div class="card set"><h3>${t('Ngôn ngữ của tôi', 'My language')}</h3><div class="pills">${['vi', 'en'].map(k => `<button class="pill" data-my="${k}" aria-pressed="${S.my === k}">${L[k].flag} ${L[k].nat}</button>`).join('')}</div></div>
+   <div class="card set"><div class="row"><div style="flex:1"><h3>${t('Tự đọc to bản dịch', 'Read translations aloud')}</h3><p style="margin:0">${t('Đọc bản dịch ngay sau khi dịch', 'Speak each translation automatically')}</p></div><button class="sw" role="switch" aria-checked="${S.auto}" id="auto" aria-label="${t('Tự đọc', 'Auto speak')}"></button></div></div>
+   <div class="card set"><h3>${t('Giọng đọc', 'Voice')}</h3><p>${t('Dùng giọng đọc có sẵn trên máy. Nếu không nghe được tiếng Trung, hãy cài giọng Trung Quốc trong cài đặt chuyển văn bản thành giọng nói của điện thoại.', "Uses your device's voices. If Chinese is silent, install a Chinese voice in your phone's text-to-speech settings.")}</p><button class="btn alt" data-spk="${reg({text: '你好，欢迎来到上海', lang: 'zh'})}">🔊 ${t('Thử giọng', 'Test voice')}</button></div>
+   <div class="card set"><h3>${t('Cài lên màn hình chính', 'Add to home screen')}</h3><p>${t('iPhone: mở bằng Safari, bấm nút Chia sẻ ⬆️ rồi chọn “Thêm vào MH chính”. Android: menu ⋮ của Chrome → “Thêm vào màn hình chính”. App sẽ mở toàn màn hình như ứng dụng thật.', 'iPhone: open in Safari, tap Share ⬆️ then “Add to Home Screen”. Android: Chrome menu ⋮ → “Add to Home screen”. It then opens full screen like an app.')}</p></div>
+   <div class="card set"><h3>${t('Lưu ý khi ở Trung Quốc', 'Using it in China')}</h3><p>${t('Dịch dùng Google Dịch, tự chuyển sang MyMemory khi Google bị chặn. Micro dùng dịch vụ của Google nên cần VPN hoặc SIM roaming. Sổ tay Du lịch dùng được không cần mạng. Từ đã lưu và chuyến đi nằm trong trình duyệt của máy này.', 'Translation uses Google, falling back to MyMemory when Google is blocked. The mic uses Google, so it needs a VPN or roaming SIM. The phrasebook works offline. Saved words and trips stay in this browser.')}</p></div>
+   <p class="muted" style="text-align:center;font-size:12px">Dịch Du Lịch · web · <a href="../">Shanghai trip</a></p></main>`;
+}
+
+// ---------- render ----------
+const NAV = [['tr', 'tr', 'Dịch', 'Translate'], ['travel', 'exp', 'Du lịch', 'Travel'], ['photo', 'cam', 'Ảnh', 'Photo'], ['learn', 'sch', 'Học từ', 'Learn']];
+function render() {
+  SHOW.length = 0;
+  $('#ttl').textContent = t('Dịch Du Lịch', 'Travel Talk');
+  $('#tripchip').innerHTML = ic('bag') + esc(trip().name) + ' ▾';
+  $('#gear').innerHTML = ic('gear');
+  $('#nav').innerHTML = NAV.map(([k, i, vi, en]) => `<button data-tab="${k}" aria-current="${S.tab === k}">${ic(i)}${t(vi, en)}</button>`).join('');
+  const m = $('#main'), keep = document.activeElement?.id, st = m.scrollTop;
+  const val = keep && document.getElementById(keep)?.value;
+  m.style.paddingBottom = S.tab === 'tr' ? '20px' : '';
+  m.innerHTML = S.tab === 'tr' ? vTranslate() : S.tab === 'travel' ? vTravel() : S.tab === 'photo' ? vPhoto() : vLearn();
+  if (S.tab === 'tr') { m.style.overflow = 'hidden'; const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight; } else { m.style.overflow = ''; m.scrollTop = st; }
+  const ov = $('#overlay');
+  ov.innerHTML = S.page ? `<div class="page">${S.page === 'trips' ? vTrips() : S.page === 'edit' ? vEdit() : vSettings()}</div>` : '';
+  if (keep && document.getElementById(keep) && (keep === 'q' || keep === 'tin' || keep === 'addw' || keep === 'mfrom' || keep === 'mto')) { const el = document.getElementById(keep); if (val != null) el.value = val; el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+}
+const liveUpd = () => { const el = $('#live'); if (el) { el.hidden = !S.listening; el.textContent = S.live || t('Đang nghe… hãy nói', 'Listening… speak now'); } };
+function showFull(o) {
+  const el = $('#show'); el.hidden = false;
+  el.innerHTML = `<div class="row"><span style="flex:1;color:#7a6f69;font-size:13px">${t('Đưa người địa phương xem', 'Show this to a local')}</span><button class="ib" id="shx" style="background:#fbefe8" aria-label="${t('Đóng', 'Close')}">${ic('close')}</button></div>
+   <div class="txt" id="sht"><div class="z">${esc(o.zh)}</div>${o.py ? `<div class="p">${esc(o.py)}</div>` : ''}</div>
+   <div class="m">${esc(o.mine)}</div><div class="row" style="margin-top:12px"><button class="btn alt" id="shs">${ic('vol')} ${t('Đọc to', 'Speak')}</button><button class="btn alt" id="shf">${ic('flip')} ${t('Xoay ngược', 'Flip')}</button></div>`;
+  $('#shx').onclick = () => { el.hidden = true; };
+  $('#shs').onclick = () => speak(o.zh.replace(/^请带我去：\n/, '请带我去'), 'zh');
+  $('#shf').onclick = () => $('#sht').classList.toggle('flip');
+}
+
+// ---------- photo ----------
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+  return {blob, preview: c.toDataURL('image/jpeg', .7)};
+}
+async function readPhoto(file) {
+  S.lines = []; S.pstatus = t('Đang tải bộ đọc chữ (lần đầu khoảng 20 MB)…', 'Loading the text reader (first time about 20 MB)…'); render();
+  try {
+    const {blob, preview} = await shrink(file); S.photo = preview; render();
+    const T = await lib('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract');
+    S.pstatus = t('Đang đọc chữ…', 'Reading text…'); render();
+    const w = await T.createWorker(['chi_sim', 'eng']);
+    const {data} = await w.recognize(blob); await w.terminate();
+    const found = data.text.split('\n').map(x => x.replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g, '$1').trim()).filter(x => x.length > 1);
+    S.lines = found.map(x => ({text: x, pinyin: hasHan(x) ? pinyinOf(x) : '', meaning: '…', note: ''}));
+    S.pstatus = S.lines.length ? '' : t('Không tìm thấy chữ trong ảnh', 'No text found'); render();
+    for (const l of S.lines) { try { l.meaning = (await translate(l.text, hasHan(l.text) ? 'zh' : 'en', S.my)).text; } catch (e) { l.meaning = '⚠'; } render(); }
+  } catch (e) { S.pstatus = t('Không đọc được ảnh, kiểm tra mạng rồi thử lại.', 'Could not read the photo; check your connection and retry.'); }
+  render();
+}
+
+async function resolveSt(v) {
+  let i = findStation(v); if (i != null || !v) return i;
+  try { const zh = (await translate(v, S.my, 'zh')).text; i = findStation(zh); } catch (e) {}
+  return i;
+}
+async function routeMetro() {
+  S.mfrom = $('#mfrom').value.trim(); S.mto = $('#mto').value.trim();
+  if (!S.mfrom || !S.mto) { toast(t('Hãy nhập cả ga đi và nơi đến', 'Enter both start and destination')); return; }
+  S.mres = ''; S.mstatus = t('Đang tìm đường…', 'Finding route…'); render();
+  const a = await resolveSt(S.mfrom), b = await resolveSt(S.mto);
+  S.mstatus = '';
+  if (a == null || b == null) { S.mres = `<p class="err">${t('Không nhận ra ga: ', 'Unknown station: ') + esc([a == null ? S.mfrom : '', b == null ? S.mto : ''].filter(Boolean).join(', '))}. ${t('Thử gõ tên tiếng Trung hoặc pinyin.', 'Try the Chinese name or pinyin.')}</p>`; render(); return; }
+  S.mfrom = SN(a); S.mto = SN(b);
+  S.mres = routeHTML(route(a, b), a, b); render();
+}
+async function metroPhoto(file) {
+  S.mfrom = $('#mfrom').value; S.mto = $('#mto').value; S.mdet = [];
+  S.mstatus = t('Đang đọc tên ga trong ảnh…', 'Reading station names…'); render();
+  try {
+    const {blob, preview} = await shrink(file); S.mprev = preview; render();
+    const T = await lib('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract');
+    const w = await T.createWorker(['chi_sim']); const {data} = await w.recognize(blob); await w.terminate();
+    S.mdet = stationsInText(data.text);
+    if (S.mdet.length === 1 && !S.mfrom) S.mfrom = SN(S.mdet[0]);
+    S.mstatus = S.mdet.length ? '' : t('Không đọc được tên ga nào. Hãy chụp gần biển tên ga hơn, hoặc gõ tên.', 'No station names found. Get closer to the sign, or type the name.');
+  } catch (e) { S.mstatus = t('Không đọc được ảnh, kiểm tra mạng rồi thử lại.', 'Could not read the photo; check your connection.'); }
+  render();
+}
+
+// ---------- Shanghai metro router (offline) ----------
+const M = JSON.parse(document.getElementById('metro').textContent);
+const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]/g, '');
+const LANDMARKS = [
+  [['bund', 'benthuonghai', 'ngoaithan', '外滩', 'nanjingroad', 'namkinh', 'nanjingdonglu'], '南京东路'],
+  [['yugarden', 'duvien', 'yuyuan', 'citygodtemple', 'thanhhoangmieu', '城隍庙'], '豫园'],
+  [['orientalpearl', 'minhchau', '东方明珠', 'shanghaitower', 'jinmao', 'swfc', 'thapthuonghai', 'lujiazui'], '陆家嘴'],
+  [['peoplessquare', 'quangtruongnhandan', 'shanghaimuseum', 'baotangthuonghai'], '人民广场'],
+  [['disney', 'disneyland'], '迪士尼'],
+  [['pudongairport', 'sanbayphodong', 'pvg', '浦东机场', '浦东国际机场'], '浦东1号2号航站楼'],
+  [['hongqiaoairport', 'sanbayhongkieu', '虹桥机场', 'sha'], '虹桥2号航站楼'],
+  [['hongqiaorailway', 'hongqiaostation', 'gahongkieu', '虹桥站', 'suzhou', 'tochau', 'hangzhou', 'hangchau', '苏州', '杭州'], '虹桥火车站'],
+  [['shanghairailway', 'gathuonghai', '上海站', 'shanghaistation'], '上海火车站'],
+  [['shanghaisouth', 'ganamthuonghai'], '上海南站'],
+  [['xintiandi', 'tanthiendia', '新天地'], '一大会址·新天地'],
+  [['tianzifang', 'dientuphuong', '田子坊'], '打浦桥'],
+  [['jingantemple', 'tinhantu', 'jingan'], '静安寺'],
+  [['wukang', 'vukhang', '武康路'], '交通大学'],
+  [['sciencemuseum', 'baotangkhoahoc'], '上海科技馆'],
+  [['zhujiajiao', 'chugiagiac'], '朱家角'],
+  [['qibao', 'thatbao'], '七宝'],
+  [['maglev', 'taudemtu', '磁悬浮'], '龙阳路'],
+  [['huaihairoad', 'hoaihai'], '淮海中路'],
+  [['chinaartmuseum', 'baotangmythuat'], '中华艺术宫'],
+  [['zoo', 'sothu', '动物园'], '上海动物园'],
+  [['xujiahui', 'tugiahoi'], '徐家汇'],
+];
+const ST = M.s.map(([n, py], i) => ({i, n, py, k: fold(n), kp: fold(py)}));
+const byName = new Map(ST.map(s => [s.n, s.i]));
+function findStation(q) {
+  const f = fold(q); if (!f) return null;
+  let s = ST.find(x => x.k === f || x.kp === f); if (s) return s.i;
+  const han = ST.filter(x => /[\u3400-\u9fff]/.test(f) && f.includes(x.k)).sort((a, b) => b.n.length - a.n.length)[0]; if (han) return han.i;
+  for (const [keys, name] of LANDMARKS) if (keys.some(k => f.includes(fold(k)))) return byName.get(name);
+  s = ST.find(x => x.kp.startsWith(f) || f.startsWith(x.kp) && x.kp.length > 4); if (s) return s.i;
+  s = ST.find(x => x.k.includes(f) && f.length >= 2); return s ? s.i : null;
+}
+function stationsInText(txt) {
+  const f = fold(txt), out = [];
+  for (const s of [...ST].sort((a, b) => b.n.length - a.n.length)) if (s.n.length >= 2 && f.includes(s.k) && !out.some(o => ST[o].k.includes(s.k))) out.push(s.i);
+  return out;
+}
+function route(a, b) {
+  if (a == null || b == null) return null;
+  if (a === b) return {steps: [], minutes: 0, transfers: 0};
+  const L = M.l, key = (s, l) => s * 64 + l, dist = new Map(), prev = new Map(), pq = [];
+  const push = (d, s, l, p) => { const k = key(s, l); if (d < (dist.get(k) ?? 1e9)) { dist.set(k, d); prev.set(k, p); pq.push([d, s, l]); } };
+  L.forEach((ln, li) => { if (ln[3].includes(a)) push(0, a, li, null); });
+  while (pq.length) {
+    pq.sort((x, y) => x[0] - y[0]); const [d, s, l] = pq.shift();
+    if (d > dist.get(key(s, l))) continue;
+    if (s === b) { // rebuild
+      const path = []; let k = key(s, l); while (k != null) { path.unshift([Math.floor(k / 64), k % 64]); k = prev.get(k); }
+      return build(path, d);
+    }
+    const st = L[l][3], i = st.indexOf(s), loop = L[l][2];
+    for (const j of [i - 1, i + 1]) { let jj = j; if (loop) jj = (j + st.length) % st.length; if (jj >= 0 && jj < st.length) push(d + 2.5, st[jj], l, key(s, l)); }
+    L.forEach((ln, li) => { if (li !== l && ln[3].includes(s)) push(d + (ln[0] === L[l][0] ? 3 : 6), s, li, key(s, l)); });
+  }
+  return null;
+}
+function build(path, total) {
+  const L = M.l, segs = [];
+  for (const [s, l] of path) { const last = segs[segs.length - 1]; if (last && last.l === l) last.st.push(s); else segs.push({l, st: [s]}); }
+  const steps = segs.filter(g => g.st.length > 1).map(g => {
+    const ln = L[g.l], st = ln[3], i0 = st.indexOf(g.st[0]), i1 = st.indexOf(g.st[1]);
+    const fwd = ln[2] ? ((i1 - i0 + st.length) % st.length) === 1 : i1 > i0;
+    const term = ln[2] ? null : (fwd ? st[st.length - 1] : st[0]);
+    const nextTwo = ln[2] ? [st[(i0 + (fwd ? 1 : -1) + st.length) % st.length], st[(i0 + (fwd ? 2 : -2) + st.length) % st.length]] : null;
+    const bd = g.st[0], al = g.st[g.st.length - 1], alts = [];
+    if (!ln[2]) L.forEach(o => { if (o[0] === ln[0] && o !== ln) { const a = o[3].indexOf(bd), z = o[3].indexOf(al); if (a >= 0 && z >= 0 && (z > a) === fwd) { const tt = fwd ? o[3][o[3].length - 1] : o[3][0]; if (tt !== term) alts.push(tt); } } });
+    return {line: ln[0], color: ln[1], loop: !!ln[2], board: bd, alight: al, stops: g.st.length - 1, toward: term, alts, next: nextTwo};
+  });
+  // merge consecutive steps of the same line name (branch hop on shared track)
+  const out = [];
+  for (const x of steps) { const p = out[out.length - 1]; if (p && p.line === x.line && p.toward === x.toward) { p.alight = x.alight; p.stops += x.stops; } else out.push(x); }
+  return {steps: out, minutes: Math.round(total + 3), transfers: out.length - 1};
+}
+const SN = i => M.s[i][0], SP = i => M.s[i][1];
+function routeHTML(r, a, b) {
+  if (!r) return `<p class="err">${t('Không tìm được đường giữa hai ga này.', 'No route found between these stations.')}</p>`;
+  const lineNo = x => x.line.replace(/号线$/, '').replace('磁浮线', 'M').replace('浦江线', 'PJ').replace('市域机场线', '✈');
+  const lineVi = x => /号线$/.test(x.line) ? t('Tuyến ', 'Line ') + x.line.replace(/号线$/, '') : x.line;
+  const steps = r.steps.map((x, i) => `<div class="step"><span class="dot" style="background:${x.color}">${esc(lineNo(x))}</span><div style="flex:1">
+     <b>${esc(lineVi(x))}</b> <span class="muted">${esc(x.line)}</span><div>${t('Lên tàu tại', 'Board at')} <b>${esc(SN(x.board))}</b> <span class="py">${esc(SP(x.board))}</span></div>
+     <div><span class="dir" style="background:${x.color}">→ ${x.loop ? t('Hướng ', 'Toward ') + esc(SN(x.next[0])) + ', ' + esc(SN(x.next[1])) : '往 ' + [x.toward, ...(x.alts || [])].map(i => esc(SN(i))).join(' / 往 ')}</span></div>
+     ${x.loop ? '' : `<div class="py" style="margin-top:2px">wǎng ${esc(SP(x.toward))} — ${t('đứng ở sân ga có biển này', 'stand on the platform with this sign')}</div>`}
+     <div style="margin-top:4px">${t('Đi', 'Ride')} <b>${x.stops}</b> ${t('ga, xuống tại', 'stops, get off at')} <b>${esc(SN(x.alight))}</b>${i < r.steps.length - 1 ? ' · <b style="color:var(--red)">' + t('đổi tàu', 'change') + '</b>' : ''}</div></div></div>`).join('');
+  const ask = `请问去${SN(b)}，是坐${r.steps.map(x => x.line + '往' + (x.toward != null ? SN(x.toward) : SN(x.next[0])) + '方向').join('，再换')}吗？`;
+  return `<div class="card" style="padding:16px;margin-top:12px"><div class="row"><div style="flex:1"><div class="muted" style="font-size:13px">${esc(SN(a))} → ${esc(SN(b))}</div><b style="font-size:18px">${r.steps.map(lineVi).join(' → ')}</b><div class="muted" style="font-size:13px">${r.transfers ? r.transfers + ' ' + t('lần đổi tàu', 'transfer(s)') : t('Không cần đổi tàu', 'No transfer')}</div></div><div style="text-align:center"><b style="font-size:24px;color:var(--red)">~${r.minutes}</b><div class="muted" style="font-size:12px">${t('phút', 'min')}</div></div></div>
+   <div style="margin-top:14px">${steps}</div>
+   <button class="btn alt" style="width:100%;margin-top:6px" data-full="${reg({zh: ask, mine: t('Hỏi nhân viên: đi như vậy có đúng không?', 'Ask staff: is this the right way?'), py: typeof pinyinOf === 'function' ? pinyinOf(ask) : ''})}">${ic('full')} ${t('Hỏi nhân viên ga để chắc chắn', 'Ask station staff to confirm')}</button>
+   <p class="muted" style="font-size:12px;margin-bottom:0">${t('Thời gian là ước tính. Dữ liệu tuyến: Amap, 24 tuyến, 418 ga.', 'Times are estimates. Line data: Amap, 24 lines, 418 stations.')}</p></div>`;
+}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[role=button],[data-spk]'); if (!b) return;
+  const d = b.dataset;
+  if (d.mic) {
+    if (!dict) return;
+    if (S.listening) { try { rec.stop(); } catch (x) {} return; }
+    S.heard = ''; S.live = ''; S.listening = d.mic; S.err = '';
+    try { speechSynthesis.cancel(); } catch (x) {}
+    try { startRec(d.mic); } catch (x) { S.listening = null; S.err = t('Không bật được micro.', 'Could not start the mic.'); }
+    render(); return;
+  }
+  if (d.save != null) { const o = SHOW[d.save]; if (addWord(o.zh, o.meaning, o.src, o.py)) render(); e.stopPropagation(); return; }
+  if (d.full != null) { showFull(SHOW[d.full]); e.stopPropagation(); return; }
+  if (d.spk != null) { const o = SHOW[d.spk]; speak(o.text, o.lang, o.slow); return; }
+  if (d.tab) { S.tab = d.tab; S.cat = null; render(); $('#main').scrollTop = 0; return; }
+  if (d.cat != null) { S.cat = d.cat || null; render(); $('#main').scrollTop = 0; return; }
+  if (d.go != null) { S.page = d.go || null; render(); return; }
+  if (b.id === 'swap') { [S.my, S.other] = [S.other, S.my]; if (S.my === 'zh') { [S.my, S.other] = [S.other, S.my]; } render(); return; }
+  if (b.id === 'tflag') { S.typeOther = !S.typeOther; render(); $('#tin')?.focus(); return; }
+  if (b.id === 'err') { S.err = ''; render(); return; }
+  if (d.filter) { S.filter = d.filter; render(); return; }
+  if (d.pmode) { S.pmode = d.pmode; render(); return; }
+  if (d.st) { const f = $('#mfrom'), to = $('#mto'); S.mfrom = f.value; S.mto = to.value; if (!S.mfrom || S.lastField !== 'mto' && S.mto) S.mfrom = SN(+d.st); else S.mto = SN(+d.st); render(); return; }
+  if (d.del) { delWord(d.del); render(); e.stopPropagation(); return; }
+  if (d.rev) { const w = myWords(), now = Date.now(); const list = (d.rev === 'due' ? w.filter(x => (x.due || 0) <= now) : w).slice().sort(() => Math.random() - .5); S.review = {list, i: 0, right: 0, show: false, rev: false}; render(); speakCard(); return; }
+  if (d.endrev != null) { S.review = null; render(); return; }
+  if (d.dir) { S.review.rev = d.dir === '1'; S.review.show = false; render(); return; }
+  if (b.id === 'card') { S.review.show = !S.review.show; $('#card').classList.toggle('flip', S.review.show); return; }
+  if (d.grade) { const R = S.review, w = R.list[R.i], ok = d.grade === '1', IV = [0, 1, 2, 4, 8, 16, 32]; const box = ok ? Math.min((w.box || 0) + 1, 6) : 0; saveWord({...w, box, due: Date.now() + (ok ? IV[box] * 864e5 : 6e4)}); if (ok) R.right++; R.i++; R.show = false; render(); speakCard(); return; }
+  if (d.trip) { S.active = d.trip; S.turns = []; persistLocal(); render(); return; }
+  if (d.edit) { const x = d.edit === 'new' ? {id: 't' + Date.now(), isNew: true} : {...trips().find(y => y.id === d.edit)}; S.edit = x; S.page = 'edit'; render(); return; }
+  if (d.deltrip != null) { saveTrip({...S.edit, isNew: undefined, deleted: true}); if (S.active === S.edit.id) S.active = trips()[0].id; S.page = 'trips'; persistLocal(); render(); return; }
+  if (d.my) { S.my = d.my; if (S.other === S.my) S.other = 'zh'; persistLocal(); render(); return; }
+  if (b.id === 'auto') { S.auto = !S.auto; persistLocal(); render(); return; }
+});
+const speakCard = () => { const R = S.review; if (R && !R.rev && R.list[R.i]) speak(R.list[R.i].zh, 'zh'); };
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[role=button]')) e.target.click(); if (e.key === 'Escape' && !$('#show').hidden) $('#show').hidden = true; });
+document.addEventListener('change', e => {
+  if (e.target.id === 'lmy') { S.my = e.target.value; if (S.my === S.other) S.other = S.my === 'zh' ? 'vi' : 'zh'; if (S.my === 'zh') { S.my = S.other; S.other = 'zh'; } persistLocal(); render(); }
+  if (e.target.id === 'lot') { S.other = e.target.value; if (S.other === S.my) S.my = S.other === 'zh' ? 'vi' : 'zh'; render(); }
+  if (e.target.matches('[data-photo]') && e.target.files[0]) readPhoto(e.target.files[0]);
+  if (e.target.matches('[data-metro]') && e.target.files[0]) metroPhoto(e.target.files[0]);
+});
+document.addEventListener('focusin', e => { if (e.target.id === 'mfrom' || e.target.id === 'mto') S.lastField = e.target.id; });
+document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render(); } });
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'mf') { routeMetro(); return; }
+  if (e.target.id === 'tf') { const v = $('#tin').value.trim(); if (!v) return; $('#tin').value = ''; handle(v, S.typeOther ? S.other : S.my, false); }
+  if (e.target.id === 'addf') {
+    const q = $('#addw').value.trim(); if (!q || S.adding) return;
+    S.adding = true; render();
+    try { if (hasHan(q)) { const r = await translate(q, 'zh', S.my); addWord(q, r.text, 'typed', r.py); } else { const r = await translate(q, S.my, 'zh'); addWord(r.text, q, 'typed', r.py); } $('#addw').value = ''; }
+    catch (x) { toast(t('Không dịch được', 'Could not translate')); }
+    S.adding = false; render();
+  }
+  if (e.target.id === 'ef') {
+    const x = {...S.edit}; for (const k of ['name', 'city', 'dates', 'hotel', 'hotelZh', 'phone', 'members', 'emergency', 'notes']) x[k] = document.getElementById('e_' + k).value.trim();
+    const isNew = x.isNew; delete x.isNew; saveTrip(x); if (isNew) S.active = x.id; S.page = 'trips'; persistLocal(); render();
+  }
+});
+render();
+}
+</script>
+</body>
+</html>
