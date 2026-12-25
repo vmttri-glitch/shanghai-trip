@@ -246,7 +246,7 @@ function startRec(lang) {
 let pyLib = null;
 const pinyinOf = s => { try { return pyLib ? pyLib.pinyin(s, {toneType: 'symbol', nonZh: 'consecutive'}) : ''; } catch (e) { return ''; } };
 const lib = (src, name) => new Promise((res, rej) => { if (window[name]) return res(window[name]); const sc = document.createElement('script'); sc.src = src; sc.onload = () => res(window[name]); sc.onerror = rej; document.head.appendChild(sc); });
-lib('https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js', 'pinyinPro').then(x => { pyLib = x; }).catch(() => {});
+lib('ocr/pinyin-pro.js', 'pinyinPro').catch(() => lib('https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js', 'pinyinPro')).then(x => { pyLib = x; }).catch(() => {});
 const saveWord = w => { const i = S.words.findIndex(x => x.id === w.id); if (i >= 0) S.words[i] = w; else S.words.unshift(w); persistLocal(); };
 const delWord = id => { S.words = S.words.filter(x => x.id !== id); persistLocal(); };
 const saveTrip = x => { const i = S.trips.findIndex(y => y.id === x.id); if (i >= 0) S.trips[i] = x; else S.trips.push(x); persistLocal(); };
@@ -381,7 +381,8 @@ function vPhotoRead() {
   const lines = S.lines.map(l => `<div class="card line"><div style="flex:1"><div class="zh" style="font-size:21px">${esc(l.text)}</div>${l.pinyin ? `<div class="py">${esc(l.pinyin)}</div>` : ''}<div class="tr">${esc(l.meaning)}</div>${l.note ? `<div class="muted" style="font-size:13px">${esc(l.note)}</div>` : ''}</div>${hasHan(l.text) ? `<div class="side">${spkBtn(l.text, 'zh')}${starBtn(l.text, l.meaning, 'photo', l.pinyin)}</div>` : ''}</div>`).join('');
   return `${S.photo ? '' : `<div class="card" style="padding:24px;text-align:center"><div class="empty" style="padding:0"><div class="big">${ic('cam')}</div><b>${t('Đọc chữ trong ảnh', 'Read text in a photo')}</b></div><p class="muted" style="margin:0">${t('Chụp thực đơn, biển báo, nhãn hàng… App đọc chữ ngay trong trình duyệt, dịch từng dòng và cho bạn lưu từ mới.', 'Snap a menu, sign or label. Text is read in your browser, translated line by line, and you can save new words.')}</p></div>`}
    <div class="shoot"><label style="background:var(--red);color:#fff">${ic('cam')}${t('Chụp ảnh', 'Take photo')}<input type="file" accept="image/*" capture="environment" data-photo></label><label class="card">${ic('img')}${t('Chọn từ thư viện', 'From gallery')}<input type="file" accept="image/*" data-photo></label></div>
-   ${S.photo ? `<img id="pimg" src="${S.photo}" alt="">` : ''}
+   ${S.photo ? `<div id="cropw" style="position:relative;${S.cropping ? 'touch-action:none;outline:3px dashed var(--red);' : ''}"><img id="pimg" src="${S.photo}" alt="" draggable="false" style="display:block;width:100%;user-select:none">${S.crop ? `<div id="cropbox" style="position:absolute;border:3px solid var(--red);background:rgba(255,255,255,.15);left:${S.crop.x * 100}%;top:${S.crop.y * 100}%;width:${S.crop.w * 100}%;height:${S.crop.h * 100}%"></div>` : '<div id="cropbox" style="position:absolute;border:3px solid var(--red);display:none"></div>'}</div>
+   ${S.pfile && !(S.pstatus || '').endsWith('…') ? (S.cropping ? `<p class="muted" style="text-align:center;margin:6px 0">${t('Dùng ngón tay kéo một khung quanh chữ cần đọc', 'Drag a box around the text with your finger')}</p><div class="row"><button class="btn" data-cropgo ${S.crop ? '' : 'disabled'}>✂️ ${t('Đọc vùng này', 'Read this area')}</button><button class="btn" data-cropx style="background:#fff;color:var(--red);border:1.5px solid var(--red)">${t('Huỷ', 'Cancel')}</button></div>` : `<button class="btn" data-crop style="width:100%;background:#fff;color:var(--red);border:1.5px solid var(--red)">✂️ ${t('Chọn vùng chữ để đọc rõ hơn', 'Select the text area for a better read')}</button>`) : ''}` : ''}
    ${S.pstatus ? `<p class="muted" style="text-align:center">${S.pstatus.endsWith('…') ? '<span class="spin"></span> ' : ''}${esc(S.pstatus)}</p>` : ''}
    ${S.lines.length ? `<h2>${ic('tr')} ${t('Tìm thấy ' + S.lines.length + ' dòng', 'Found ' + S.lines.length + ' lines')}</h2>` + lines : ''}`;
 }
@@ -476,27 +477,59 @@ async function shrink(file) {
   return {blob, preview: c.toDataURL('image/jpeg', .7)};
 }
 // keep only confident, real-looking lines (Tesseract invents text on blank photos)
-function goodLines(data) {
+function goodLines(data, minConf = 60) { return readLines(data, minConf).filter(l => l.sure || minConf < 60).map(l => l.text); }
+// each line: sure = confident; unsure = Chinese line read with medium confidence (shown with a warning)
+function readLines(data, minConf = 60) {
   const ls = (data.lines && data.lines.length ? data.lines : (data.blocks || []).flatMap(b => (b.paragraphs || []).flatMap(p => p.lines || [])));
   const src = ls.length ? ls : (data.confidence >= 70 ? data.text.split('\n').map(text => ({text, confidence: data.confidence})) : []);
   return src.map(l => ({text: String(l.text || '').replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g, '$1').trim(), c: l.confidence ?? 0}))
-    .filter(l => {
+    .map(l => {
       const han = (l.text.match(/[\u3400-\u9fff]/g) || []).length, lat = (l.text.match(/[A-Za-z]/g) || []).length, dig = (l.text.match(/[0-9]/g) || []).length;
-      const good = han + lat + dig, ratio = good / Math.max(1, l.text.replace(/\s/g, '').length);
-      return l.c >= 60 && ratio >= .7 && (han >= 2 || lat >= 4 || (dig >= 2 && han + lat >= 1));
-    }).map(l => l.text);
+      const ratio = (han + lat + dig) / Math.max(1, l.text.replace(/\s/g, '').length), real = han >= 2 || lat >= 4 || (dig >= 2 && han + lat >= 1);
+      const sure = l.c >= Math.max(60, minConf) && ratio >= .7 && real;
+      const ok = sure || (l.c >= Math.min(minConf, 35) && ratio >= .8 && (minConf < 60 ? real : han >= 2));
+      return ok ? {text: l.text, sure} : null;
+    }).filter(Boolean);
 }
-async function readPhoto(file) {
-  S.lines = []; S.pstatus = t('Đang tải bộ đọc chữ (lần đầu khoảng 20 MB)…', 'Loading the text reader (first time about 20 MB)…'); render();
+// OCR files are hosted next to this page (ocr/), so it works even when the CDN is blocked in China
+const OCR_LOCAL = {workerPath: 'ocr/worker.min.js', corePath: 'ocr/core', langPath: 'ocr/lang'};
+async function ocrImage(file, langs, crop) {
+  let T;
+  try { T = await lib('ocr/tesseract.min.js', 'Tesseract'); } catch (e) { T = await lib('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract'); }
+  const img = await ocrPrep(file, crop);
+  let w;
+  const abs = Object.fromEntries(Object.entries(OCR_LOCAL).map(([k, v]) => [k, new URL(v, location.href).href]));
+  try { w = await T.createWorker(langs, 1, abs); }
+  catch (e) { w = await T.createWorker(langs, 1); }
+  try { return (await w.recognize(img)).data; } finally { w.terminate(); }
+}
+// bigger image + grey + contrast stretch: phone photos have small text and uneven light
+async function ocrPrep(file, crop) {
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const W = img.naturalWidth, H = img.naturalHeight, r = crop || {x: 0, y: 0, w: 1, h: 1};
+  const sx = r.x * W, sy = r.y * H, sw = Math.max(8, r.w * W), sh = Math.max(8, r.h * H);
+  const k = Math.min(crop ? 2.5 : 1, 1600 / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  const g = c.getContext('2d'); g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data, hist = new Uint32Array(256);
+  for (let i = 0; i < a.length; i += 4) { const y = (a[i] * 77 + a[i + 1] * 150 + a[i + 2] * 29) >> 8; a[i] = y; hist[y]++; }
+  const n = a.length / 4; let lo = 0, hi = 255, acc = 0;
+  while (lo < 255 && (acc += hist[lo]) < n * .01) lo++;
+  acc = 0; while (hi > 0 && (acc += hist[hi]) < n * .01) hi--;
+  const sc = 255 / Math.max(1, hi - lo);
+  for (let i = 0; i < a.length; i += 4) { const v = Math.max(0, Math.min(255, (a[i] - lo) * sc)); a[i] = a[i + 1] = a[i + 2] = v; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+async function readPhoto(file, crop) {
+  S.pfile = file; S.cropping = false; S.lines = []; S.pstatus = t('Đang tải bộ đọc chữ (lần đầu khoảng 20 MB)…', 'Loading the text reader (first time about 20 MB)…'); render();
   try {
-    const {blob, preview} = await shrink(file); S.photo = preview; render();
-    const T = await lib('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract');
+    if (!crop) { const {preview} = await shrink(file); S.photo = preview; S.crop = null; }
     S.pstatus = t('Đang đọc chữ…', 'Reading text…'); render();
-    const w = await T.createWorker(['chi_sim', 'eng']);
-    const {data} = await w.recognize(blob); await w.terminate();
-    const found = goodLines(data);
-    S.lines = found.map(x => ({text: x, pinyin: hasHan(x) ? pinyinOf(x) : '', meaning: '…', note: ''}));
-    S.pstatus = S.lines.length ? '' : t('Không thấy chữ nào đọc được rõ. Hãy chụp gần hơn, đủ sáng và giữ máy thẳng.', 'No clear text found. Get closer, use good light and hold the phone straight.'); render();
+    const data = await ocrImage(file, ['chi_sim', 'eng'], crop);
+    S.lines = readLines(data, 35).map(x => ({text: x.text, pinyin: hasHan(x.text) ? pinyinOf(x.text) : '', meaning: '…', note: x.sure ? '' : t('⚠ Đọc chưa rõ, có thể sai. Thử chọn vùng chữ để đọc lại.', '⚠ Not clear, may be misread. Try selecting the text area.')}));
+    S.pstatus = S.lines.length ? '' : t('Không thấy chữ nào đọc được rõ. Bấm ✂️ để khoanh vùng chữ, hoặc chụp gần hơn, đủ sáng.', 'No clear text found. Tap ✂️ to select the text area, or get closer with good light.'); render();
     for (const l of S.lines) { try { l.meaning = (await translate(l.text, hasHan(l.text) ? 'zh' : 'en', S.my)).text; } catch (e) { l.meaning = '⚠'; } render(); }
   } catch (e) { S.pstatus = t('Không đọc được ảnh, kiểm tra mạng rồi thử lại.', 'Could not read the photo; check your connection and retry.'); }
   render();
@@ -522,9 +555,8 @@ async function metroPhoto(file) {
   S.mstatus = t('Đang đọc tên ga trong ảnh…', 'Reading station names…'); render();
   try {
     const {blob, preview} = await shrink(file); S.mprev = preview; render();
-    const T = await lib('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'Tesseract');
-    const w = await T.createWorker(['chi_sim']); const {data} = await w.recognize(blob); await w.terminate();
-    S.mdet = stationsInText(goodLines(data).join('\n'));
+    const data = await ocrImage(file, ['chi_sim']);
+    S.mdet = stationsInText(goodLines(data, 30).join('\n'));
     if (S.mdet.length === 1 && !S.mfrom) S.mfrom = SN(S.mdet[0]);
     S.mstatus = S.mdet.length ? '' : t('Không đọc được tên ga nào. Hãy chụp gần biển tên ga hơn, hoặc gõ tên.', 'No station names found. Get closer to the sign, or type the name.');
   } catch (e) { S.mstatus = t('Không đọc được ảnh, kiểm tra mạng rồi thử lại.', 'Could not read the photo; check your connection.'); }
@@ -628,6 +660,9 @@ function routeHTML(r, a, b) {
 
 // ---------- events ----------
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-crop]')) { S.cropping = true; S.crop = null; render(); return; }
+  if (e.target.closest('[data-cropx]')) { S.cropping = false; S.crop = null; render(); return; }
+  if (e.target.closest('[data-cropgo]') && S.crop && S.pfile) { readPhoto(S.pfile, S.crop); return; }
   const b = e.target.closest('button,[role=button],[data-spk]'); if (!b) return;
   const d = b.dataset;
   if (d.mic) {
@@ -688,6 +723,15 @@ document.addEventListener('submit', async e => {
     const isNew = x.isNew; delete x.isNew; saveTrip(x); if (isNew) S.active = x.id; S.page = 'trips'; persistLocal(); render();
   }
 });
+let cropStart = null;
+const cropPt = e => { const r = $('#cropw').getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+document.addEventListener('pointerdown', e => { if (!S.cropping || !e.target.closest('#cropw')) return; e.preventDefault(); cropStart = cropPt(e); $('#cropw').setPointerCapture?.(e.pointerId); });
+document.addEventListener('pointermove', e => {
+  if (!cropStart || !$('#cropw')) return; const [x, y] = cropPt(e), [a, b] = cropStart;
+  S.crop = {x: Math.min(a, x), y: Math.min(b, y), w: Math.abs(x - a), h: Math.abs(y - b)};
+  const bx = $('#cropbox'); Object.assign(bx.style, {display: 'block', background: 'rgba(255,255,255,.15)', left: S.crop.x * 100 + '%', top: S.crop.y * 100 + '%', width: S.crop.w * 100 + '%', height: S.crop.h * 100 + '%'});
+});
+document.addEventListener('pointerup', () => { if (!cropStart) return; cropStart = null; if (S.crop && (S.crop.w < .03 || S.crop.h < .02)) S.crop = null; render(); });
 render();
 }
 </script>
