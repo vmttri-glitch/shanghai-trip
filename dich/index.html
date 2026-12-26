@@ -223,10 +223,10 @@ const TTSLANG = {vi:'vi-VN', en:'en-US', zh:'zh-CN'};
 const DEF_TRIP = {id:'shanghai-2026', name:'Thượng Hải 2026', city:'Shanghai 上海', dates:'23/12 – 28/12/2026',
   hotel:"Jinjiang Inn – People's Square, East Huaihai Rd", hotelZh:'', phone:'', members:'Trí, Đức, Xuân Linh, Phương Anh, Khánh Ly, Nam',
   emergency:'Cảnh sát 110 · Cứu thương 120 · Cứu hỏa 119', notes:'25/12 Tô Châu (苏州) · 26/12 Hàng Châu (杭州)\nBay về 9C7557 PVG 09:10 ngày 28/12'};
-const S = {tab:'tr', my:'vi', other:'zh', auto:true, turns:[], trips:[], words:[], active:DEF_TRIP.id, cat:null, q:'', filter:'all', page:null, edit:null, review:null, lines:[], photo:null, pstatus:'', pmode:'read', mfrom:'', mto:'', mblob:null, mprev:null, mres:null, mstatus:'', busy:false, err:'', live:'', listening:null};
+const S = {akey:'', achat:[], aimg:null, aerr:'', aread:false, tab:'tr', my:'vi', other:'zh', auto:true, turns:[], trips:[], words:[], active:DEF_TRIP.id, cat:null, q:'', filter:'all', page:null, edit:null, review:null, lines:[], photo:null, pstatus:'', pmode:'read', mfrom:'', mto:'', mblob:null, mprev:null, mres:null, mstatus:'', busy:false, err:'', live:'', listening:null};
 const LS = 'ddl-v1';
-try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); for (const k of ['my','auto','active','trips','words']) if (o[k] !== undefined) S[k] = o[k]; } catch (e) {}
-const persistLocal = () => { try { localStorage.setItem(LS, JSON.stringify({my:S.my, auto:S.auto, active:S.active, trips:S.trips, words:S.words})); } catch (e) {} };
+try { const o = JSON.parse(localStorage.getItem(LS) || '{}'); for (const k of ['my','auto','active','trips','words','akey']) if (o[k] !== undefined) S[k] = o[k]; } catch (e) {}
+const persistLocal = () => { try { localStorage.setItem(LS, JSON.stringify({my:S.my, auto:S.auto, active:S.active, trips:S.trips, words:S.words, akey:S.akey})); } catch (e) {} };
 const t = (vi, en) => S.my === 'en' ? en : vi;
 const trips = () => { const m = new Map([[DEF_TRIP.id, DEF_TRIP]]); for (const x of S.trips) m.set(x.id, x); return [...m.values()].filter(x => !x.deleted); };
 const trip = () => trips().find(x => x.id === S.active) || trips()[0];
@@ -237,10 +237,10 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
 const dict = SR ? {} : null;
 function startRec(lang) {
-  rec = new SR(); rec.lang = TTSLANG[lang]; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  rec = new SR(); rec.lang = TTSLANG[lang === 'ai' ? S.my : lang]; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
   rec.onresult = e => { let fin = '', tmp = ''; for (const r of e.results) (r.isFinal ? (fin += r[0].transcript) : (tmp += r[0].transcript)); S.heard = fin; S.live = (fin + ' ' + tmp).trim(); liveUpd(); };
   rec.onerror = e => { S.err = e.error === 'network' ? t('Nhận giọng nói cần mạng tới Google (bị chặn ở Trung Quốc nếu không có VPN/roaming). Hãy gõ chữ.', 'Voice input needs Google (blocked in China without VPN/roaming). Please type.') : e.error === 'not-allowed' ? t('Cần cho phép micro.', 'Allow the microphone.') : e.error === 'no-speech' ? t('Không nghe thấy gì, thử lại.', 'Heard nothing, try again.') : t('Lỗi micro: ', 'Mic error: ') + e.error; };
-  rec.onend = () => { const l = S.listening, txt = (S.heard || S.live || '').trim(); S.listening = null; S.live = ''; render(); if (txt && l) handle(txt, l, true); };
+  rec.onend = () => { const l = S.listening, txt = (S.heard || S.live || '').trim(); S.listening = null; S.live = ''; render(); if (txt && l === 'ai') askAI(txt); else if (txt && l) handle(txt, l, true); };
   rec.start();
 }
 let pyLib = null;
@@ -374,9 +374,10 @@ function vMetro() {
    ${S.mres ? S.mres : ''}`;
 }
 function vPhoto() {
-  const modes = `<div class="pills"><button class="pill" data-pmode="read" aria-pressed="${S.pmode === 'read'}">📄 ${t('Đọc chữ', 'Read text')}</button><button class="pill" data-pmode="metro" aria-pressed="${S.pmode === 'metro'}">🚇 ${t('Đi metro', 'Metro')}</button><button class="pill" data-pmode="map" aria-pressed="${S.pmode === 'map'}">🗺️ ${t('Tìm chỗ', 'Places')}</button></div>`;
+  const modes = `<div class="pills"><button class="pill" data-pmode="read" aria-pressed="${S.pmode === 'read'}">📄 ${t('Đọc chữ', 'Read text')}</button><button class="pill" data-pmode="metro" aria-pressed="${S.pmode === 'metro'}">🚇 ${t('Đi metro', 'Metro')}</button><button class="pill" data-pmode="map" aria-pressed="${S.pmode === 'map'}">🗺️ ${t('Tìm chỗ', 'Places')}</button><button class="pill" data-pmode="ai" aria-pressed="${S.pmode === 'ai'}">🤖 ${t('Hỏi AI', 'Ask AI')}</button></div>`;
   if (S.pmode === 'metro') return modes + vMetro();
   if (S.pmode === 'map') return modes + vMap();
+  if (S.pmode === 'ai') return modes + vAI();
   return modes + vPhotoRead();
 }
 function vPhotoRead() {
@@ -453,11 +454,12 @@ function render() {
   m.style.paddingBottom = S.tab === 'tr' ? '20px' : '';
   m.innerHTML = S.tab === 'tr' ? vTranslate() : S.tab === 'travel' ? vTravel() : S.tab === 'photo' ? vPhoto() : vLearn();
   if (S.tab === 'tr') { m.style.overflow = 'hidden'; const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight; } else { m.style.overflow = ''; m.scrollTop = st; }
+  afterRender();
   const ov = $('#overlay');
   ov.innerHTML = S.page ? `<div class="page">${S.page === 'trips' ? vTrips() : S.page === 'edit' ? vEdit() : vSettings()}</div>` : '';
-  if (keep && document.getElementById(keep) && (keep === 'q' || keep === 'tin' || keep === 'addw' || keep === 'mfrom' || keep === 'mto')) { const el = document.getElementById(keep); if (val != null) el.value = val; el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+  if (keep && document.getElementById(keep) && (keep === 'q' || keep === 'tin' || keep === 'addw' || keep === 'mfrom' || keep === 'mto' || keep === 'aq' || keep === 'mq')) { const el = document.getElementById(keep); if (val != null) el.value = val; el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
 }
-const liveUpd = () => { const el = $('#live'); if (el) { el.hidden = !S.listening; el.textContent = S.live || t('Đang nghe… hãy nói', 'Listening… speak now'); } };
+const liveUpd = () => { if (S.listening === 'ai') { const q = $('#aq'); if (q) q.value = S.live || ''; return; } const el = $('#live'); if (el) { el.hidden = !S.listening; el.textContent = S.live || t('Đang nghe… hãy nói', 'Listening… speak now'); } };
 function showFull(o) {
   const el = $('#show'); el.hidden = false;
   el.innerHTML = `<div class="row"><span style="flex:1;color:#7a6f69;font-size:13px">${t('Đưa người địa phương xem', 'Show this to a local')}</span><button class="ib" id="shx" style="background:#fbefe8" aria-label="${t('Đóng', 'Close')}">${ic('close')}</button></div>
@@ -582,6 +584,74 @@ async function metroPhoto(file) {
     S.mstatus = S.mdet.length ? '' : t('Không đọc được tên ga nào. Hãy chụp gần biển tên ga hơn, hoặc gõ tên.', 'No station names found. Get closer to the sign, or type the name.');
   } catch (e) { S.mstatus = t('Không đọc được ảnh, kiểm tra mạng rồi thử lại.', 'Could not read the photo; check your connection.'); }
   render();
+}
+
+// ---------- Ask AI about what the camera sees (Claude API, with the user's own key kept on this phone) ----------
+const AI_MODEL = 'claude-opus-5-6';
+let camVideo = null, camStream = null;
+async function camStart() {
+  if (camStream) return true;
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1600}, height: {ideal: 1200}}, audio: false});
+    camVideo = document.createElement('video'); camVideo.setAttribute('playsinline', ''); camVideo.muted = true; camVideo.autoplay = true;
+    camVideo.style.cssText = 'width:100%;display:block;border-radius:18px;background:#111;max-height:46vh;object-fit:cover';
+    camVideo.srcObject = camStream; await camVideo.play().catch(() => {});
+    return true;
+  } catch (e) { S.aerr = t('Không mở được camera trực tiếp. Hãy cho phép camera, hoặc dùng nút chụp ảnh bên dưới.', 'Could not open the live camera. Allow camera access, or use the photo button below.'); return false; }
+}
+function camStop() { if (camStream) camStream.getTracks().forEach(x => x.stop()); camStream = null; camVideo = null; }
+function camFrame() {
+  if (!camVideo || !camVideo.videoWidth) return null;
+  const k = Math.min(1, 1280 / Math.max(camVideo.videoWidth, camVideo.videoHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(camVideo.videoWidth * k); c.height = Math.round(camVideo.videoHeight * k);
+  c.getContext('2d').drawImage(camVideo, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .82);
+}
+function vAI() {
+  const quick = [t('Đây là gì?', 'What is this?'), t('Món này là gì, có cay không, có thịt heo không?', 'What is this dish? Spicy? Any pork?'), t('Biển này nói gì, tôi cần làm gì?', 'What does this sign say and what should I do?'), t('Giá này có hợp lý không?', 'Is this price reasonable?'), t('Tôi nên nói gì với nhân viên?', 'What should I say to the staff?')];
+  if (!S.akey) return `<div class="card set" style="margin-top:10px"><h3>🤖 ${t('Hỏi AI về thứ camera đang thấy', 'Ask AI about what the camera sees')}</h3>
+    <p class="muted" style="margin:0 0 10px">${t('Tính năng này dùng Claude API bằng khoá API của chính bạn. Khoá chỉ lưu trên điện thoại này, không gửi đi đâu khác ngoài Anthropic. Mỗi câu hỏi tốn khoảng 1–2 cent (USD).', 'This uses the Claude API with your own API key. The key stays on this phone and is only sent to Anthropic. Each question costs about 1–2 US cents.')}</p>
+    <form id="akf"><div class="field">${ic('gear')}<input id="akin" type="password" placeholder="sk-ant-…" autocomplete="off"></div><button class="btn" style="width:100%;margin-top:10px">${t('Lưu khoá', 'Save key')}</button></form>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">${t('Lấy khoá ở platform.claude.com → API Keys. Ở Trung Quốc cần SIM roaming hoặc VPN vì Anthropic bị chặn ở mạng Trung Quốc.', 'Get a key at platform.claude.com → API Keys. In China you need roaming data or a VPN; Anthropic is blocked on Chinese networks.')}</p></div>`;
+  const chat = S.achat.map(m => `<div class="card" style="padding:12px 14px;margin:8px 0">${m.img ? `<img src="${m.img}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;float:right;margin-left:8px">` : ''}<div style="font-weight:600">🙋 ${esc(m.q)}</div>
+    ${m.a ? `<div style="margin-top:6px;white-space:pre-line">${esc(m.a.answer)}</div>${m.a.zh ? `<div style="margin-top:8px;padding:10px;border-radius:12px;background:#fff4ec;display:flex;gap:8px;align-items:center"><div style="flex:1"><div class="zh" style="font-size:20px">${esc(m.a.zh)}</div>${m.a.py ? `<div class="py">${esc(m.a.py)}</div>` : ''}</div><div class="side">${spkBtn(m.a.zh, 'zh')}<button class="ib" aria-label="${t('Đưa người khác xem', 'Show')}" data-full="${reg({zh: m.a.zh, mine: m.a.zh_meaning || '', py: m.a.py || ''})}">${ic('exp')}</button></div></div>` : ''}` : m.err ? `<div style="margin-top:6px;color:var(--red)">${esc(m.err)}</div>` : `<div class="muted" style="margin-top:6px"><span class="spin"></span> ${t('AI đang xem ảnh…', 'AI is looking…')}</div>`}</div>`).reverse().join('');
+  return `<div id="camslot" style="margin-top:10px;position:relative">${camStream ? '' : `<button class="card" data-camon style="width:100%;padding:28px;border:0;font:inherit;cursor:pointer"><div style="font-size:40px">📷</div><b>${t('Bật camera trực tiếp', 'Turn on live camera')}</b></button>`}</div>
+   ${S.aerr ? `<p class="muted" style="text-align:center">${esc(S.aerr)}</p>` : ''}
+   <form id="aqf" style="margin-top:10px"><div class="field"><input id="aq" placeholder="${t('Hỏi về thứ camera đang thấy…', 'Ask about what the camera sees…')}" autocomplete="off" style="flex:1"><button type="button" class="ib" data-mic="ai" aria-label="${t('Nói', 'Speak')}" style="${S.listening === 'ai' ? 'background:var(--red);color:#fff' : ''}">${ic('mic')}</button><button class="ib" aria-label="${t('Hỏi', 'Ask')}" style="background:var(--red);color:#fff">${ic('send')}</button></div></form>
+   <div class="pills" style="margin-top:8px">${quick.map(q => `<button class="pill" data-aiq="${esc(q)}" style="flex-shrink:0;white-space:nowrap">${esc(q)}</button>`).join('')}</div>
+   ${S.achat.length ? chat : ''}
+   <div class="row" style="margin-top:6px"><label class="pill" style="cursor:pointer">📎 ${t('Dùng ảnh có sẵn', 'Use a photo')}<input type="file" accept="image/*" data-aiphoto hidden></label>${S.achat.length ? `<button class="pill" data-aiclear>🧹 ${t('Xoá cuộc hỏi', 'Clear')}</button>` : ''}<button class="pill" data-aikey>🔑 ${t('Đổi khoá', 'Change key')}</button></div>
+   ${S.aimg ? `<div class="muted" style="font-size:13px;margin-top:6px">📎 ${t('Câu hỏi tiếp theo sẽ dùng ảnh bạn chọn', 'Your next question will use the chosen photo')}</div>` : ''}`;
+}
+async function askAI(q) {
+  q = (q || '').trim(); if (!q) return;
+  const img = S.aimg || camFrame(); S.aimg = null;
+  const m = {q, img, a: null, err: ''}; S.achat.push(m); render();
+  // keep the last few turns as context; only the newest question carries the picture
+  const hist = S.achat.slice(-6, -1).filter(x => x.a).flatMap(x => [{role: 'user', content: x.q}, {role: 'assistant', content: JSON.stringify(x.a)}]);
+  const content = [];
+  if (img) content.push({type: 'image', source: {type: 'base64', media_type: 'image/jpeg', data: img.split(',')[1]}});
+  content.push({type: 'text', text: q});
+  const sys = `You help a ${L[S.my].name}-speaking tourist travelling in China (Shanghai, Suzhou, Hangzhou), who points the phone camera at things and asks questions. Answer in ${L[S.my].name}, short and practical (at most 5 sentences), based on what is actually visible in the photo; say so if the photo is unclear or you are not sure. When it would help them talk to locals, give one short Simplified Chinese sentence they can show or say. Reply with JSON only, no other text: {"answer": "...", "zh": "Chinese sentence or empty", "py": "pinyin with tone marks or empty", "zh_meaning": "meaning of zh in ${L[S.my].name} or empty"}`;
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'content-type': 'application/json', 'x-api-key': S.akey, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+      body: JSON.stringify({model: AI_MODEL, max_tokens: 4000, output_config: {effort: 'low'}, fallbacks: 'default', system: sys, messages: [...hist, {role: 'user', content}]})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status === 401 ? t('Khoá API không đúng. Bấm 🔑 Đổi khoá.', 'Wrong API key. Tap 🔑 Change key.') : r.status === 429 ? t('Hỏi nhanh quá hoặc hết hạn mức, đợi chút rồi thử lại.', 'Too many requests or out of credit; wait and retry.') : (j.error?.message || ('HTTP ' + r.status)));
+    if (j.stop_reason === 'refusal') throw new Error(t('AI từ chối trả lời câu này.', 'The AI declined to answer this.'));
+    const txt = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+    let a; try { a = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) { a = {answer: txt}; }
+    m.a = {answer: String(a.answer || txt || '…'), zh: String(a.zh || ''), py: String(a.py || ''), zh_meaning: String(a.zh_meaning || '')};
+    if (S.aread) speak(m.a.answer, S.my);
+  } catch (e) {
+    m.err = e?.name === 'TypeError' ? t('Không kết nối được Anthropic. Ở Trung Quốc cần SIM roaming hoặc VPN.', 'Could not reach Anthropic. In China you need roaming data or a VPN.') : String(e.message || e);
+  }
+  render();
+}
+function afterRender() {
+  const slot = $('#camslot');
+  if (slot && camVideo && !slot.contains(camVideo)) slot.prepend(camVideo);
+  if (!slot && camStream && !(S.tab === 'photo' && S.pmode === 'ai')) camStop();
 }
 
 // ---------- places + Amap (search works offline; Amap opens with the place filled in) ----------
@@ -770,6 +840,10 @@ document.addEventListener('click', e => {
   if (b.id === 'err') { S.err = ''; render(); return; }
   if (d.filter) { S.filter = d.filter; render(); return; }
   if (d.pmode) { S.pmode = d.pmode; render(); return; }
+  if (b.hasAttribute('data-camon')) { S.aerr = ''; camStart().then(() => render()); return; }
+  if (d.aiq !== undefined) { askAI(d.aiq); return; }
+  if (b.hasAttribute('data-aiclear')) { S.achat = []; render(); return; }
+  if (b.hasAttribute('data-aikey')) { S.akey = ''; persistLocal(); render(); return; }
   if (d.mapq !== undefined) { S.mq = d.mapq; S.mxl = ''; render(); return; }
   if (b.hasAttribute('data-mapxl')) { mapTranslate(); return; }
   if (d.gomap !== undefined) { S.tab = 'photo'; S.pmode = 'map'; render(); return; }
@@ -793,12 +867,15 @@ document.addEventListener('change', e => {
   if (e.target.id === 'lot') { S.other = e.target.value; if (S.other === S.my) S.my = S.other === 'zh' ? 'vi' : 'zh'; render(); }
   if (e.target.matches('[data-photo]') && e.target.files[0]) readPhoto(e.target.files[0]);
   if (e.target.matches('[data-metro]') && e.target.files[0]) metroPhoto(e.target.files[0]);
+  if (e.target.matches('[data-aiphoto]') && e.target.files[0]) shrink(e.target.files[0]).then(({preview}) => { S.aimg = preview; render(); });
 });
 document.addEventListener('focusin', e => { if (e.target.id === 'mfrom' || e.target.id === 'mto') S.lastField = e.target.id; });
 document.addEventListener('input', e => { if (e.target.id === 'q') { S.q = e.target.value; render(); } if (e.target.id === 'mq') { S.mq = e.target.value; S.mxl = ''; render(); } });
 document.addEventListener('submit', async e => {
   e.preventDefault();
   if (e.target.id === 'mf') { routeMetro(); return; }
+  if (e.target.id === 'akf') { const v = $('#akin').value.trim(); if (!/^sk-ant-/.test(v)) { toast(t('Khoá phải bắt đầu bằng sk-ant-', 'The key starts with sk-ant-')); return; } S.akey = v; persistLocal(); render(); camStart().then(() => render()); return; }
+  if (e.target.id === 'aqf') { const v = $('#aq').value; $('#aq').value = ''; askAI(v); return; }
   if (e.target.id === 'tf') { const v = $('#tin').value.trim(); if (!v) return; $('#tin').value = ''; handle(v, S.typeOther ? S.other : S.my, false); }
   if (e.target.id === 'addf') {
     const q = $('#addw').value.trim(); if (!q || S.adding) return;
